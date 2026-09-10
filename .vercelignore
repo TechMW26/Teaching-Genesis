@@ -1,0 +1,8 @@
+.env*
+.superadmin-access.txt
+.qa-access.json
+.live-verification.json
+.git
+node_modules
+.next
+test-results

@@ -1,0 +1,2 @@
+import { CreateAgentForm } from "@/components/admin/create-agent-form";
+export default function NewAgentPage() { return <main className="px-5 py-8 sm:px-9 sm:py-10"><div className="mx-auto max-w-7xl"><p className="text-xs font-black uppercase tracking-[.16em] text-black/40">Agent studio</p><h1 className="mt-2 text-4xl font-black tracking-[-.055em] sm:text-5xl">Create a kiosk agent</h1><p className="mt-3 max-w-2xl text-black/50">One form configures the live intelligence, voice, knowledge, visual identity and public experience.</p><CreateAgentForm /></div></main>; }

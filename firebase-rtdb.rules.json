@@ -1,0 +1,10 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "teachingGenesis": {
+      "accounts": { ".indexOn": ["orgId"] },
+      "orgData": { "$org": { "conversations": { ".indexOn": ["userId"] } } }
+    }
+  }
+}
