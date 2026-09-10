@@ -585,10 +585,14 @@ function KioskSession({
         <div>
           {!connected ? (
             <button
-              disabled={connecting || starting}
+              disabled={connecting || starting || !visualReady}
               onClick={() => void start()}
             >
-              {connecting || starting ? "Connecting…" : "Start learning"}
+              {!visualReady
+                ? "Avatar training"
+                : connecting || starting
+                  ? "Connecting…"
+                  : "Start learning"}
             </button>
           ) : (
             <button

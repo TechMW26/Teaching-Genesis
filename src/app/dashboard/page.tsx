@@ -34,6 +34,7 @@ export default async function Dashboard() {
     description: string;
     slug: string;
     status: string;
+    visual?: { status: string };
   }[];
   const periodList = Object.values(periods.val() || {}) as {
     title: string;
@@ -164,7 +165,10 @@ export default async function Dashboard() {
                   <strong>{t.name}</strong>
                   <p>{t.description || "Your personal learning companion"}</p>
                   <span className="text-link">
-                    Start learning <ArrowUpRight size={14} />
+                    {t.visual?.status === "ready"
+                      ? "Start learning"
+                      : "Avatar training"}{" "}
+                    <ArrowUpRight size={14} />
                   </span>
                 </Link>
               ))}

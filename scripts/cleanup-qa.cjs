@@ -45,27 +45,25 @@ const db = getDatabase();
       changes["orgData/" + u.orgId + "/conversations/" + id] = null;
       changes["conversationIndex/" + id] = null;
     }
-  if (fs.existsSync(".live-verification.json")) {
-    const state = JSON.parse(fs.readFileSync(".live-verification.json"));
-    const book = (
-      await root.child("orgData/" + u.orgId + "/books/" + state.bookId).get()
-    ).val();
-    if (book && book.createdBy === qa.id) {
-      if (book.documentId) {
-        const r = await fetch(
-          "https://tavusapi.com/v2/documents/" + book.documentId,
-          {
-            method: "DELETE",
-            headers: { "x-api-key": process.env.TAVUS_API_KEY },
-          },
-        );
-        if (!r.ok && r.status !== 404) throw Error("Test book cleanup failed");
-      }
-      changes["orgData/" + u.orgId + "/books/" + state.bookId] = null;
-      changes["bookFiles/" + state.bookId] = null;
+  const books =
+    (await root.child("orgData/" + u.orgId + "/books").get()).val() || {};
+  for (const [id, book] of Object.entries(books)) {
+    if (book.createdBy !== qa.id) continue;
+    if (book.documentId) {
+      const r = await fetch(
+        "https://tavusapi.com/v2/documents/" + book.documentId,
+        {
+          method: "DELETE",
+          headers: { "x-api-key": process.env.TAVUS_API_KEY },
+        },
+      );
+      if (!r.ok && r.status !== 404) throw Error("Test book cleanup failed");
     }
-    fs.unlinkSync(".live-verification.json");
+    changes["orgData/" + u.orgId + "/books/" + id] = null;
+    changes["bookFiles/" + id] = null;
   }
+  if (fs.existsSync(".live-verification.json"))
+    fs.unlinkSync(".live-verification.json");
   await root.update(changes);
   fs.unlinkSync(".qa-access.json");
   console.log("Temporary QA account, books, sessions and records removed");
