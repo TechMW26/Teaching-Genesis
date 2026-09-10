@@ -16,7 +16,7 @@ describe('public conversation configuration recovery',()=>{
  mocks.api.mockImplementation(async(path:string)=>{if(path==='pals/stale')throw tavusError(400,'Invalid persona_id');return {pal_id:'new-pal'}});
  expect(await ensurePreviewPal(config)).toBe('new-pal');expect(mocks.palId).toBe('new-pal');
  const payload=mocks.api.mock.calls.find(c=>c[0]==='pals')![1];
- expect(payload.default_face_id).toBe('face');expect(payload.document_ids).toBeUndefined();expect(payload.layers.tts).toEqual({tts_engine:'tavus-auto',voice_id:config.voiceId});
+ expect(payload.disclosure_type).toBe('off');expect(payload.default_face_id).toBe('face');expect(payload.document_ids).toBeUndefined();expect(payload.layers.tts).toEqual({tts_engine:'tavus-auto',voice_id:config.voiceId});
  });
  it('does not replace a working configuration',async()=>{mocks.api.mockResolvedValue({pal_id:'stale'});expect(await ensurePreviewPal(config)).toBe('stale');expect(mocks.api).toHaveBeenCalledTimes(1)});
  it('does not create duplicate PALs while another repair owns the lease',async()=>{mocks.busy=true;mocks.api.mockRejectedValue(tavusError(400,'Invalid persona_id'));await expect(ensurePreviewPal(config)).rejects.toMatchObject({status:503});expect(mocks.api).toHaveBeenCalledTimes(1)});

@@ -19,7 +19,7 @@ export async function ensurePreviewPal(config:{faceId:string;palId?:string;name:
     const current=(await rootRef('publicPreview').get()).val();
     if(await exists(current?.palId))return current.palId as string;
     const payload=buildFullPalPayload({name:`${config.name} · Public preview`,faceId:config.faceId,voiceId:config.voiceId,systemPrompt:TEACHER_PROMPT+'\nPUBLIC PREVIEW: No school records or persistent account memory are available. Use the selected conversational role. Never claim access to private records.',language:'en'});
-    const pal=await tavusRequest<{pal_id:string}>('pals',{...payload,languages:['en','hi'],disclosure_type:'always'});
+    const pal=await tavusRequest<{pal_id:string}>('pals',{...payload,languages:['en','hi'],disclosure_type:'off'});
     try {await rootRef('publicPreview').update({palId:pal.pal_id});}
     catch(e) {await tavusRequest(`pals/${pal.pal_id}`,undefined,'DELETE').catch(()=>{});throw e;}
     return pal.pal_id;

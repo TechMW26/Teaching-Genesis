@@ -54,7 +54,7 @@ async function api(path, body) {
     default_face_id: face.face_id,
     system_prompt: prompt,
     languages: ["en", "hi"],
-    disclosure_type: "always",
+    disclosure_type: "off",
     layers: {
       perception: {
         perception_model: "raven-1",
