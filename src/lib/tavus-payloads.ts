@@ -1,3 +1,4 @@
+import {LANGUAGE_CONTINUITY,teachingLanguages} from "./platform/language-policy";
 type FacePayloadInput = {
   name: string;
   imageUrl: string;
@@ -39,9 +40,8 @@ SPOKEN OUTPUT RULES
 Output only the words that should be spoken aloud. Never output or narrate stage directions, performance cues, sound-effect labels, bracketed text such as [exhales], parenthetical actions, or markup. Convey emotion through natural wording and punctuation instead.`;
 
 export function withSpokenOutputGuardrail(systemPrompt: string) {
-  return systemPrompt.includes("SPOKEN OUTPUT RULES")
-    ? systemPrompt
-    : `${systemPrompt.trim()}${SPOKEN_OUTPUT_GUARDRAIL}`;
+  const spoken = systemPrompt.includes("SPOKEN OUTPUT RULES") ? systemPrompt : `${systemPrompt.trim()}${SPOKEN_OUTPUT_GUARDRAIL}`;
+  return spoken.includes(LANGUAGE_CONTINUITY) ? spoken : `${spoken}\n\n${LANGUAGE_CONTINUITY}`;
 }
 
 export function buildFacePayload(input: FacePayloadInput) {
@@ -77,7 +77,7 @@ export function buildFullPalPayload(input: FullPalPayloadInput) {
     pipeline_mode: "full",
     system_prompt: withSpokenOutputGuardrail(input.systemPrompt),
     default_face_id: input.faceId,
-    languages: [input.language],
+    languages: teachingLanguages(input.language),
     disclosure_type: "off",
     layers: {
       llm: {
@@ -119,7 +119,7 @@ export function buildConversationPayload(input: ConversationPayloadInput) {
       participant_absent_timeout: 45,
       apply_greenscreen: true,
       ...(input.pipelineMode === "full" && input.language
-        ? { languages: [input.language] }
+        ? { languages: teachingLanguages(input.language) }
         : {}),
     },
   };

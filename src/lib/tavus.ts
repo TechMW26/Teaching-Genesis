@@ -1,3 +1,4 @@
+import {teachingLanguages} from "./platform/language-policy";
 import "server-only";
 
 import { requireEnv, serverEnv } from "@/lib/server-env";
@@ -118,7 +119,7 @@ export async function updateFullPal(input: {
       path: "/system_prompt",
       value: withSpokenOutputGuardrail(input.systemPrompt),
     },
-    { op: "add", path: "/languages", value: [input.language] },
+    { op: "add", path: "/languages", value: teachingLanguages(input.language) },
     {
       op: "add",
       path: "/layers/llm",

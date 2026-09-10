@@ -81,7 +81,7 @@ describe("Genesis visual provider payloads", () => {
       pipeline_mode: "full",
       system_prompt: expect.stringContaining("You are Rani Laxmi Bai."),
       default_face_id: "face_123",
-      languages: ["hi"],
+      languages: ["hi", "en"],
       layers: {
         llm: { model: "tavus-gemma-4" },
         tts: {
@@ -116,7 +116,7 @@ describe("Genesis visual provider payloads", () => {
       custom_greeting: "Namaste",
       properties: {
         apply_greenscreen: true,
-        languages: ["hi"],
+        languages: ["hi", "en"],
       },
     });
   });
