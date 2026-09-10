@@ -84,22 +84,7 @@ export function buildFullPalPayload(input: FullPalPayloadInput) {
         model: input.llmModel || "tavus-gemma-4",
         speculative_inference: true,
       },
-      tts: input.voiceId && input.elevenLabsApiKey
-        ? {
-            tts_engine: "elevenlabs",
-            api_key: input.elevenLabsApiKey,
-            external_voice_id: input.voiceId,
-            tts_model_name: TAVUS_ELEVENLABS_MODEL,
-            voice_settings: {
-              stability: 0.55,
-              similarity_boost: 0.85,
-              use_speaker_boost: true,
-            },
-          }
-        : {
-            tts_engine: "tavus-auto",
-            ...(input.voiceId ? { voice_id: input.voiceId } : {}),
-          },
+      tts: buildTtsLayer(input.voiceId, input.elevenLabsApiKey),
       stt: {
         stt_engine: input.language === "hi" ? "tavus-soniox" : "tavus-auto",
       },
@@ -137,5 +122,27 @@ export function buildConversationPayload(input: ConversationPayloadInput) {
         ? { languages: [input.language] }
         : {}),
     },
+  };
+}
+
+export function isNativeTavusVoice(voiceId?: string) {
+  return !!voiceId && /^v[a-f0-9]{12}$/i.test(voiceId);
+}
+export function buildTtsLayer(voiceId?: string, elevenLabsApiKey?: string) {
+  if (voiceId && elevenLabsApiKey && !isNativeTavusVoice(voiceId))
+    return {
+      tts_engine: "elevenlabs",
+      api_key: elevenLabsApiKey,
+      external_voice_id: voiceId,
+      tts_model_name: TAVUS_ELEVENLABS_MODEL,
+      voice_settings: {
+        stability: 0.55,
+        similarity_boost: 0.85,
+        use_speaker_boost: true,
+      },
+    };
+  return {
+    tts_engine: "tavus-auto",
+    ...(voiceId ? { voice_id: voiceId } : {}),
   };
 }

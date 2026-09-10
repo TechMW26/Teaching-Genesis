@@ -1,3 +1,4 @@
+import { updateAccountRecord } from "@/lib/platform/account-updates";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
@@ -281,9 +282,11 @@ export async function PATCH(request: Request, { params }: Ctx) {
         childIds: data.childIds,
         consent: data.consent,
       });
-      await ref.transaction((v) =>
-        v ? { ...v, ...patch, version: v.version + 1 } : undefined,
+      const updated = await ref.transaction((v) =>
+        updateAccountRecord(v, patch),
       );
+      if (!updated.committed || !updated.snapshot.exists())
+        throw new Response("Account changed. Please retry.", { status: 409 });
     } else {
       const m = getModule(collection);
       if (!m || !data.status)

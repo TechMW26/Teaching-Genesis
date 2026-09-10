@@ -12,6 +12,12 @@ const base = "https://teaching-genesis.vercel.app";
     throw Error("Login " + login.status + " " + (await login.text()));
   const cookie = login.headers.get("set-cookie").split(";")[0];
   console.log("Production login: OK");
+  const catalog = await fetch(base + "/api/kiosks", { headers: { cookie } });
+  const teacher = (await catalog.json()).kiosks.find(
+    (t) => t.status === "active" && t.visual.status === "ready",
+  );
+  if (!teacher) throw Error("No ready teacher available");
+  const slug = teacher.slug;
   for (const path of [
     "/dashboard",
     "/dashboard/accounts",
@@ -19,7 +25,7 @@ const base = "https://teaching-genesis.vercel.app";
     "/dashboard/teachers",
     "/dashboard/knowledge",
     "/dashboard/conversations",
-    "/kiosk/ananya",
+    "/kiosk/" + slug,
   ]) {
     const r = await fetch(base + path, { headers: { cookie } });
     console.log(path, r.status);
@@ -53,7 +59,7 @@ const base = "https://teaching-genesis.vercel.app";
     { mode: 0o600 },
   );
   const session = await fetch(
-    base + "/api/public/kiosks/ananya/tavus-session",
+    base + "/api/public/kiosks/" + slug + "/tavus-session",
     { method: "POST", headers: { cookie } },
   );
   if (!session.ok)
@@ -63,11 +69,14 @@ const base = "https://teaching-genesis.vercel.app";
     "Authenticated Tavus conversation created; private meeting token:",
     !!data.meeting_token,
   );
-  const end = await fetch(base + "/api/public/kiosks/ananya/tavus-session", {
-    method: "DELETE",
-    headers: { cookie, "Content-Type": "application/json" },
-    body: JSON.stringify({ conversationId: data.conversation_id }),
-  });
+  const end = await fetch(
+    base + "/api/public/kiosks/" + slug + "/tavus-session",
+    {
+      method: "DELETE",
+      headers: { cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId: data.conversation_id }),
+    },
+  );
   console.log("Session ended:", end.status);
   if (!end.ok) throw Error("End failed");
 })();

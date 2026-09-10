@@ -5,7 +5,7 @@ A multi-organisation teaching workspace built from the Genesis kiosk platform. U
 - Production: https://teaching-genesis.vercel.app
 - Repository: https://github.com/TechMW26/Teaching-Genesis
 - First organisation: Genesis
-- First teacher: Ananya (a stock Tavus face with a dedicated teacher PAL)
+- Teachers: Ananya and a ready-to-use Learning Guide with a stock Tavus face
 
 ## Start
 

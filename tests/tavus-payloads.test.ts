@@ -47,19 +47,24 @@ describe("Genesis visual provider payloads", () => {
   });
 
   it("creates a three-participant green-screen room for front and rear displays", () => {
-    expect(buildConversationPayload({ name: "Guide", faceId: "face_123", palId: "pal_123" }))
-      .toMatchObject({
-        face_id: "face_123",
-        pal_id: "pal_123",
-        require_auth: true,
-        max_participants: 3,
-        properties: {
-          apply_greenscreen: true,
-          max_call_duration: 3600,
-          participant_left_timeout: 10,
-          participant_absent_timeout: 45,
-        },
-      });
+    expect(
+      buildConversationPayload({
+        name: "Guide",
+        faceId: "face_123",
+        palId: "pal_123",
+      }),
+    ).toMatchObject({
+      face_id: "face_123",
+      pal_id: "pal_123",
+      require_auth: true,
+      max_participants: 3,
+      properties: {
+        apply_greenscreen: true,
+        max_call_duration: 3600,
+        participant_left_timeout: 10,
+        participant_absent_timeout: 45,
+      },
+    });
   });
 
   it("configures a Hindi full-pipeline PAL with the selected ElevenLabs voice", () => {
@@ -91,24 +96,36 @@ describe("Genesis visual provider payloads", () => {
       },
     });
     expect(payload.layers.tts).not.toHaveProperty("voice_id");
-    expect(payload.system_prompt).toContain("Never output or narrate stage directions");
+    expect(payload.system_prompt).toContain(
+      "Never output or narrate stage directions",
+    );
     expect(payload.system_prompt).toContain("[exhales]");
   });
 
   it("adds the stored greeting and language to full-pipeline conversations", () => {
-    expect(buildConversationPayload({
-      name: "Rani Laxmi Bai",
-      faceId: "face_123",
-      palId: "pal_123",
-      pipelineMode: "full",
-      firstMessage: "Namaste",
-      language: "hi",
-    })).toMatchObject({
+    expect(
+      buildConversationPayload({
+        name: "Rani Laxmi Bai",
+        faceId: "face_123",
+        palId: "pal_123",
+        pipelineMode: "full",
+        firstMessage: "Namaste",
+        language: "hi",
+      }),
+    ).toMatchObject({
       custom_greeting: "Namaste",
       properties: {
         apply_greenscreen: true,
         languages: ["hi"],
       },
     });
+  });
+});
+
+import { buildTtsLayer } from "@/lib/tavus-payloads";
+it("keeps native Tavus voices out of the ElevenLabs TTS configuration", () => {
+  expect(buildTtsLayer("v650ca13b1237", "configured-key")).toEqual({
+    tts_engine: "tavus-auto",
+    voice_id: "v650ca13b1237",
   });
 });

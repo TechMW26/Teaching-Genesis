@@ -1,3 +1,4 @@
+import { rotatePasswordRecord } from "@/lib/platform/account-updates";
 import { NextResponse } from "next/server";
 import {
   requireUser,
@@ -27,11 +28,9 @@ export async function POST(r: Request) {
       );
     const passwordHash = hashPassword(newPassword);
     const result = await ref.transaction((v) =>
-      v && v.passwordHash === current.passwordHash
-        ? { ...v, passwordHash, version: v.version + 1 }
-        : undefined,
+      rotatePasswordRecord(v, current.passwordHash, passwordHash),
     );
-    if (!result.committed)
+    if (!result.committed || !result.snapshot.exists())
       return Response.json(
         { error: "Account changed. Please try again." },
         { status: 409 },

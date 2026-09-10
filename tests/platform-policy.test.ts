@@ -75,3 +75,31 @@ describe("password storage", () => {
     expect(checkPassword("wrong", "malformed")).toBe(false);
   });
 });
+
+import {
+  updateAccountRecord,
+  rotatePasswordRecord,
+} from "@/lib/platform/account-updates";
+describe("Firebase account update retries", () => {
+  it("does not abort the first empty transaction cache callback", () => {
+    expect(updateAccountRecord(null, { consent: true })).toBeNull();
+    expect(rotatePasswordRecord(null, "old", "new")).toBeNull();
+  });
+  it("updates and revokes sessions once the current record arrives", () => {
+    expect(
+      updateAccountRecord({ version: 1, consent: false }, { consent: true }),
+    ).toEqual({ version: 2, consent: true });
+  });
+  it("rejects a concurrent password change", () => {
+    expect(
+      rotatePasswordRecord(
+        { version: 1, passwordHash: "changed" },
+        "old",
+        "new",
+      ),
+    ).toBeUndefined();
+    expect(
+      rotatePasswordRecord({ version: 1, passwordHash: "old" }, "old", "new"),
+    ).toEqual({ version: 2, passwordHash: "new" });
+  });
+});

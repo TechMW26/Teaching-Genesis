@@ -6,7 +6,8 @@ import {
   buildEchoPalPayload,
   buildFacePayload,
   buildFullPalPayload,
-  TAVUS_ELEVENLABS_MODEL,
+  buildTtsLayer,
+  isNativeTavusVoice,
   withSpokenOutputGuardrail,
 } from "@/lib/tavus-payloads";
 import type { KioskAgent } from "@/lib/types";
@@ -43,18 +44,17 @@ export type TavusFace = {
   error_message?: string | null;
 };
 
-export async function createFace(input: {
-  name: string;
-  imageUrl: string;
-}) {
+export async function createFace(input: { name: string; imageUrl: string }) {
   return tavusFetch<TavusFace>("/v2/faces", {
     method: "POST",
-    body: JSON.stringify(buildFacePayload({
-      ...input,
-      callbackUrl: serverEnv.tavusWebhookSecret
-        ? `${serverEnv.appUrl}/api/webhooks/tavus/${serverEnv.tavusWebhookSecret}`
-        : undefined,
-    })),
+    body: JSON.stringify(
+      buildFacePayload({
+        ...input,
+        callbackUrl: serverEnv.tavusWebhookSecret
+          ? `${serverEnv.appUrl}/api/webhooks/tavus/${serverEnv.tavusWebhookSecret}`
+          : undefined,
+      }),
+    ),
   });
 }
 
@@ -62,13 +62,22 @@ export async function getFace(faceId: string) {
   return tavusFetch<TavusFace>(`/v2/faces/${encodeURIComponent(faceId)}`);
 }
 
-export async function createEchoPal(input: { name: string; faceId: string; voiceId: string }) {
+export async function createEchoPal(input: {
+  name: string;
+  faceId: string;
+  voiceId: string;
+}) {
   return tavusFetch<{ pal_id: string }>("/v2/pals", {
     method: "POST",
-    body: JSON.stringify(buildEchoPalPayload({
-      ...input,
-      elevenLabsApiKey: requireEnv(serverEnv.elevenLabsApiKey, "ELEVENLABS_API_KEY"),
-    })),
+    body: JSON.stringify(
+      buildEchoPalPayload({
+        ...input,
+        elevenLabsApiKey: requireEnv(
+          serverEnv.elevenLabsApiKey,
+          "ELEVENLABS_API_KEY",
+        ),
+      }),
+    ),
   });
 }
 
@@ -83,10 +92,12 @@ export async function createFullPal(input: {
 }) {
   return tavusFetch<{ pal_id: string }>("/v2/pals", {
     method: "POST",
-    body: JSON.stringify(buildFullPalPayload({
-      ...input,
-      elevenLabsApiKey: serverEnv.elevenLabsApiKey,
-    })),
+    body: JSON.stringify(
+      buildFullPalPayload({
+        ...input,
+        elevenLabsApiKey: serverEnv.elevenLabsApiKey,
+      }),
+    ),
   });
 }
 
@@ -102,31 +113,32 @@ export async function updateFullPal(input: {
   const sttEngine = input.language === "hi" ? "tavus-soniox" : "tavus-auto";
   const operations = [
     { op: "add", path: "/pal_name", value: input.name },
-    { op: "add", path: "/system_prompt", value: withSpokenOutputGuardrail(input.systemPrompt) },
+    {
+      op: "add",
+      path: "/system_prompt",
+      value: withSpokenOutputGuardrail(input.systemPrompt),
+    },
     { op: "add", path: "/languages", value: [input.language] },
-    { op: "add", path: "/layers/llm", value: { model: input.llmModel, speculative_inference: true } },
+    {
+      op: "add",
+      path: "/layers/llm",
+      value: { model: input.llmModel, speculative_inference: true },
+    },
     {
       op: "add",
       path: "/layers/tts",
-      value: {
-        tts_engine: "elevenlabs",
-        api_key: requireEnv(serverEnv.elevenLabsApiKey, "ELEVENLABS_API_KEY"),
-        external_voice_id: input.voiceId,
-        tts_model_name: TAVUS_ELEVENLABS_MODEL,
-        voice_settings: {
-          stability: 0.55,
-          similarity_boost: 0.85,
-          use_speaker_boost: true,
-        },
-      },
+      value: buildTtsLayer(input.voiceId, serverEnv.elevenLabsApiKey),
     },
     { op: "add", path: "/layers/stt", value: { stt_engine: sttEngine } },
     { op: "add", path: "/document_ids", value: input.documentIds || [] },
   ];
-  return tavusFetch<{ pal_id: string }>(`/v2/pals/${encodeURIComponent(input.palId)}`, {
-    method: "PATCH",
-    body: JSON.stringify(operations),
-  });
+  return tavusFetch<{ pal_id: string }>(
+    `/v2/pals/${encodeURIComponent(input.palId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(operations),
+    },
+  );
 }
 
 export type TavusVoice = {
@@ -139,18 +151,33 @@ export type TavusVoice = {
 };
 
 export async function listTavusVoices() {
-  return tavusFetch<{ data: TavusVoice[]; total_count: number }>("/v2/voices?source=all&limit=100&sort=asc");
+  return tavusFetch<{ data: TavusVoice[]; total_count: number }>(
+    "/v2/voices?source=all&limit=100&sort=asc",
+  );
 }
 
-export async function createTavusDocument(input: { name: string; url: string }) {
-  return tavusFetch<{ document_id: string; document_name: string; status: string }>("/v2/documents", {
+export async function createTavusDocument(input: {
+  name: string;
+  url: string;
+}) {
+  return tavusFetch<{
+    document_id: string;
+    document_name: string;
+    status: string;
+  }>("/v2/documents", {
     method: "POST",
-    body: JSON.stringify({ document_name: input.name, document_url: input.url }),
+    body: JSON.stringify({
+      document_name: input.name,
+      document_url: input.url,
+    }),
   });
 }
 
 export async function deleteTavusDocument(documentId: string) {
-  return tavusFetch<unknown>(`/v2/documents/${encodeURIComponent(documentId)}`, { method: "DELETE" });
+  return tavusFetch<unknown>(
+    `/v2/documents/${encodeURIComponent(documentId)}`,
+    { method: "DELETE" },
+  );
 }
 
 export async function provisionVisualAvatar(input: {
@@ -190,7 +217,7 @@ export async function provisionVisualAvatar(input: {
     faceId: face.face_id,
     palId,
     llmModel: input.llmModel,
-    ttsEngine: "elevenlabs",
+    ttsEngine: isNativeTavusVoice(input.voiceId) ? "tavus-auto" : "elevenlabs",
     tavusVoiceId: input.voiceId,
     sttEngine: input.language === "hi" ? "tavus-soniox" : "tavus-auto",
     knowledgeDocumentIds: input.documentIds,
@@ -236,8 +263,12 @@ export async function reconcileVisualAvatar(input: {
     status: "ready",
     palId,
     llmModel: input.visual.llmModel || "tavus-gemma-4",
-    ttsEngine: input.visual.ttsEngine || "elevenlabs",
-    sttEngine: input.visual.sttEngine || (input.language === "hi" ? "tavus-soniox" : "tavus-auto"),
+    ttsEngine: isNativeTavusVoice(input.visual.tavusVoiceId)
+      ? "tavus-auto"
+      : input.visual.ttsEngine || "elevenlabs",
+    sttEngine:
+      input.visual.sttEngine ||
+      (input.language === "hi" ? "tavus-soniox" : "tavus-auto"),
     error: undefined,
   };
 }
@@ -269,9 +300,12 @@ export async function getTavusConversation(conversationId: string) {
 }
 
 export async function endTavusConversation(conversationId: string) {
-  return tavusFetch<unknown>(`/v2/conversations/${encodeURIComponent(conversationId)}/end`, {
-    method: "POST",
-  });
+  return tavusFetch<unknown>(
+    `/v2/conversations/${encodeURIComponent(conversationId)}/end`,
+    {
+      method: "POST",
+    },
+  );
 }
 
 export async function deleteFace(faceId: string) {
