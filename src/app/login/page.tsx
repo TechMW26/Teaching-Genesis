@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/login-form";
 import { getSession } from "@/lib/auth";
@@ -11,6 +12,7 @@ export default async function LoginPage() {
       <h1 className="mt-3 text-4xl font-black tracking-[-.055em]">Welcome back.</h1>
       <p className="mt-3 leading-7 text-black/55">Sign in to your school, classes and AI teachers.</p>
       <LoginForm />
+      <Link href="/preview" className="mt-6 block text-center text-sm underline underline-offset-4">Try the public AI teacher preview →</Link>
     </section>
   </main>;
 }

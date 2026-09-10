@@ -12,6 +12,8 @@ type Item = {
   board?: string;
   active: boolean;
   grade?: string;
+  subjects?: string;
+  preferredLanguage?: string;
   classIds?: string[];
   childIds?: string[];
   consent?: boolean;
@@ -270,7 +272,7 @@ export function People({
                   </label>
                   <label>
                     Class / grade
-                    <input name="grade" defaultValue={editing?.grade} />
+                    <input name="grade" defaultValue={editing?.grade} /></label><label>Subjects<input name="subjects" defaultValue={editing?.subjects} /></label><label>Preferred language<input name="preferredLanguage" defaultValue={editing?.preferredLanguage} />
                   </label>
                   <label>
                     Class IDs (comma separated, shared by teachers and their

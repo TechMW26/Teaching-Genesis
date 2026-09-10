@@ -30,7 +30,7 @@ function openChannel(slug: string): BroadcastChannel | null {
   return new BroadcastChannel(`genesis-kiosk-display-v1:${slug}`);
 }
 
-export function useFrontDisplayBridge(slug: string) {
+export function useFrontDisplayBridge(slug: string, enabled = true) {
   const channelRef = useRef<BroadcastChannel | null>(null);
   const visualSessionRef = useRef<SharedVisualSession | null>(null);
   const lastRemotePresenceAtRef = useRef(0);
@@ -42,6 +42,7 @@ export function useFrontDisplayBridge(slug: string) {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     const channel = openChannel(slug);
     if (!channel) return;
     channelRef.current = channel;
@@ -64,7 +65,7 @@ export function useFrontDisplayBridge(slug: string) {
       channelRef.current = null;
       channel.close();
     };
-  }, [slug]);
+  }, [slug, enabled]);
 
   return { remotePresence, publishVisualSession };
 }

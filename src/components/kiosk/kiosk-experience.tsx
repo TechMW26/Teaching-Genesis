@@ -30,13 +30,15 @@ import type { PublicKioskAgent } from "@/lib/types";
 export function KioskExperience({
   kiosk,
   canConfigure = false,
+  previewRole,
 }: {
   kiosk: PublicKioskAgent;
   canConfigure?: boolean;
+  previewRole?: "student" | "teacher" | "parent";
 }) {
   return (
     <ConversationProvider>
-      <KioskSession kiosk={kiosk} canConfigure={canConfigure} />
+      <KioskSession kiosk={kiosk} canConfigure={canConfigure} previewRole={previewRole} />
     </ConversationProvider>
   );
 }
@@ -71,10 +73,13 @@ function waitForLiveMicrophone(call: DailyCall, timeoutMs = 5_000) {
 function KioskSession({
   kiosk,
   canConfigure,
+  previewRole,
 }: {
   kiosk: PublicKioskAgent;
   canConfigure: boolean;
+  previewRole?: "student" | "teacher" | "parent";
 }) {
+  const sessionEndpoint = previewRole ? "/api/preview/session" : `/api/public/kiosks/${kiosk.slug}/tavus-session`;
   const agentVideoRef = useRef<HTMLVideoElement>(null);
   const agentAudioRef = useRef<HTMLAudioElement>(null);
   const dailyRef = useRef<DailyCall | null>(null);
@@ -118,7 +123,7 @@ function KioskSession({
     cameraSelector: rearCameraSelector,
   });
   const { remotePresence, publishVisualSession } = useFrontDisplayBridge(
-    kiosk.slug,
+    kiosk.slug, !previewRole,
   );
   const visualReady =
     kiosk.visual.status === "ready" &&
@@ -190,14 +195,14 @@ function KioskSession({
       const conversationId = tavusConversationId.current;
       tavusConversationId.current = "";
       if (!conversationId) return;
-      await fetch(`/api/public/kiosks/${kiosk.slug}/tavus-session`, {
+      await fetch(sessionEndpoint, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ conversationId }),
         keepalive,
       }).catch(() => undefined);
     },
-    [kiosk.slug],
+    [sessionEndpoint],
   );
 
   useEffect(
@@ -237,8 +242,8 @@ function KioskSession({
     setAgentSpeaking(false);
 
     const response = await fetch(
-      `/api/public/kiosks/${kiosk.slug}/tavus-session`,
-      { method: "POST" },
+      sessionEndpoint,
+      { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(previewRole ? {role:previewRole} : {}) },
     );
     if (!response.ok) {
       const body = (await response.json().catch(() => ({}))) as {
@@ -382,7 +387,8 @@ function KioskSession({
       return false;
     }
   }, [
-    kiosk.slug,
+    sessionEndpoint,
+    previewRole,
     publishVisualSession,
     stopTavusSession,
     tavusFullPipeline,
@@ -557,7 +563,7 @@ function KioskSession({
     10;
   return (
     <main
-      className="avatar-kiosk-stage"
+      className={`avatar-kiosk-stage ${previewRole ? "public-preview-stage" : ""}`}
       data-camera-ready={frontCameraReady}
       data-vision-ready={activePresence.isReady}
       data-presence-source={remotePresence ? "rear" : "front-fallback"}
@@ -573,14 +579,14 @@ function KioskSession({
       data-session-error={sessionError || undefined}
     >
       <header className="teacher-kiosk-header">
-        <Link href="/dashboard/teachers">← Back to teachers</Link>
+        <Link href={previewRole ? "/preview" : "/dashboard/teachers"}>{previewRole ? "← Change role" : "← Back to teachers"}</Link>
         <span>{kiosk.name} · AI teacher</span>
-        <Link href="/dashboard/settings">My account</Link>
+        <Link href={previewRole ? "/login" : "/dashboard/settings"}>{previewRole ? "School sign in" : "My account"}</Link>
       </header>
       <div className="teacher-kiosk-controls">
         <p>{kiosk.appearance.welcomeTitle}</p>
         <small>
-          Private conversation · Your learning context is remembered
+          {previewRole ? `Public preview · ${previewRole} · 5 minute session` : "Private conversation · Your learning context is remembered"}
         </small>
         <div>
           {!connected ? (

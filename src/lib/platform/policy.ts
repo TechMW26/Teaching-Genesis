@@ -16,6 +16,8 @@ export type Account = {
   active: boolean;
   version: number;
   grade?: string;
+  subjects?: string;
+  preferredLanguage?: string;
   childIds?: string[];
   classIds?: string[];
   consent?: boolean;
