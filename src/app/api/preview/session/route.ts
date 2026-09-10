@@ -1,3 +1,4 @@
+import { publicPreviewConfig } from '@/lib/platform/public-preview-config';
 import { randomBytes, createHash } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
@@ -26,15 +27,15 @@ export async function POST(request: Request) {
     sameOrigin(request);
     const {role} = z.object({role:z.enum(previewRoles)}).strict().parse(await request.json());
     await enforceSessionRateLimit(request,'public-preview');
-    const config = (await rootRef('publicPreview').get()).val();
-    if (!config?.enabled || !config.faceId || !config.palId) throw new Response('Preview is temporarily unavailable',{status:503});
+    const config = await publicPreviewConfig();
+    if (!config?.ready) throw new Response('Ananya’s avatar is still preparing. Please try again shortly.',{status:503});
     const owner = await visitor();
     const lease = rootRef(`previewSessions/${owner}`);
     const now = Date.now();
     const claim = await lease.transaction(v=>v?.expiresAt>now ? undefined : {expiresAt:now+360000});
     if (!claim.committed) throw new Response('End your existing preview before starting another.',{status:409});
     try {
-      const onboarding = previewOnboarding(role);
+      const onboarding = previewOnboarding(role,config.name);
       const data = await tavusRequest<{conversation_id:string;conversation_url:string;meeting_token?:string}>('conversations',{
         face_id:config.faceId,pal_id:config.palId,conversation_name:`Guruji preview · ${role}`,
         conversational_context:onboarding.context,custom_greeting:onboarding.greeting,
