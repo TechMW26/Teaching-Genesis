@@ -995,3 +995,4 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .avatar-kiosk-agent-layer:not(.has-full-body) .avatar-kiosk-portrait {transform:scale(calc(var(--model-height-number,95) / 95));transform-origin:50% 100%}
 .avatar-kiosk-agent-layer[data-avatar-slug="ananya"] {top:90px;bottom:190px}
 .kiosk-calibration-panel {z-index:80}
+.avatar-kiosk-agent-layer[data-avatar-slug="ananya"] .avatar-kiosk-full-body {left:0;right:0;bottom:0;width:100%;height:100%}
