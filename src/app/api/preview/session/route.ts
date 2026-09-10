@@ -1,3 +1,4 @@
+import { ensurePreviewPal } from '@/lib/platform/preview-pal';
 import { publicPreviewConfig } from '@/lib/platform/public-preview-config';
 import { randomBytes, createHash } from 'node:crypto';
 import { cookies } from 'next/headers';
@@ -35,9 +36,10 @@ export async function POST(request: Request) {
     const claim = await lease.transaction(v=>v?.expiresAt>now ? undefined : {expiresAt:now+360000});
     if (!claim.committed) throw new Response('End your existing preview before starting another.',{status:409});
     try {
+      const palId = await ensurePreviewPal(config);
       const onboarding = previewOnboarding(role,config.name);
       const data = await tavusRequest<{conversation_id:string;conversation_url:string;meeting_token?:string}>('conversations',{
-        face_id:config.faceId,pal_id:config.palId,conversation_name:`Guruji preview · ${role}`,
+        face_id:config.faceId,pal_id:palId,conversation_name:`Guruji preview · ${role}`,
         conversational_context:onboarding.context,custom_greeting:onboarding.greeting,
         require_auth:true,max_participants:2,
         properties:{max_call_duration:300,participant_left_timeout:10,participant_absent_timeout:45,enable_recording:false,apply_greenscreen:true},

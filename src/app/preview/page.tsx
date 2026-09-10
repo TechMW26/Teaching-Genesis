@@ -1,3 +1,5 @@
+import {getSession} from '@/lib/auth';
+import {canManage} from '@/lib/platform/policy';
 import Link from 'next/link';
 import { KioskExperience } from '@/components/kiosk/kiosk-experience';
 import { DEFAULT_KIOSK_CALIBRATION } from '@/lib/kiosk-calibration';
@@ -9,8 +11,9 @@ export const metadata = {title:'Try Guruji · Public teacher kiosk'};
 export default async function Preview({searchParams}:{searchParams:Promise<{role?:string}>}) {
   const {role} = await searchParams;
   if (previewRoles.includes(role as PreviewRole)) {
-    const config = await publicPreviewConfig();
-    return <><PreviewReadiness ready={!!config?.ready}/><KioskExperience key={role} previewRole={role as PreviewRole} kiosk={{id:'public-preview',slug:'public-preview',name:config?.name || 'Ananya',description:'Meet your AI teacher',appearance:{accentColor:'#b9cc8e',welcomeTitle:config?.ready ? 'Let’s start with you.' : 'Ananya’s avatar is preparing…',welcomeSubtitle:'Your teacher will ask about class and subject.'},visual:{provider:'tavus',pipelineMode:'full',status:config?.ready?'ready':'training',faceId:'preview',palId:'preview',imageUrl:config?.imageUrl},calibration:DEFAULT_KIOSK_CALIBRATION}} /></>;
+    const [config,user] = await Promise.all([publicPreviewConfig(),getSession()]);
+    const canConfigure=!!user && canManage(user.role) && user.orgId===config?.sourceOrgId;
+    return <><PreviewReadiness ready={!!config?.ready}/><KioskExperience key={role} previewRole={role as PreviewRole} canConfigure={canConfigure} kiosk={{id:config?.sourceKioskId || 'public-preview',slug:config?.slug || 'public-preview',name:config?.name || 'Ananya',description:'Meet your AI teacher',appearance:{accentColor:'#b9cc8e',welcomeTitle:config?.ready ? 'Let’s start with you.' : 'Ananya’s avatar is preparing…',welcomeSubtitle:'Your teacher will ask about class and subject.'},visual:{provider:'tavus',pipelineMode:'full',status:config?.ready?'ready':'training',faceId:'preview',palId:'preview',imageUrl:config?.imageUrl},calibration:{...DEFAULT_KIOSK_CALIBRATION,...config?.calibration}}} /></>;
   }
   return <main className="min-h-screen bg-[#f6f7f2] px-6 py-10 text-[#23291e]">
     <nav className="mx-auto flex max-w-5xl items-center justify-between"><Link href="/preview" className="text-xl font-semibold tracking-widest">GURUJI</Link><Link href="/login" className="rounded-full border border-[#d9dfce] px-5 py-2 text-sm">School sign in ↗</Link></nav>

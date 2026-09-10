@@ -9,3 +9,9 @@ Run `node scripts/seed-preview.cjs` once to provision the dedicated PAL in the e
 Signed-in kiosk sessions retain the authenticated endpoint and account-scoped memory. They preload saved name, role, grade, classes, subjects, preferred language, organisation name/board, authorised learner profiles and recent relevant mastery, attendance, periods and approved curriculum. Parents see linked active children only; teachers see assigned classes; students see themselves. Academic queries are bounded to the latest 200 records per category, with up to 30 relevant records included. This is a recent snapshot, not a complete historical report. Missing data is never fabricated; the teacher asks only what is missing. Managers can set subjects and preferred language in Members.
 
 Verification: `pnpm test`, `pnpm lint`, `pnpm build`, then `TEST_BASE_URL=https://teaching-genesis.vercel.app node scripts/verify-preview.cjs`. The integration script creates and ends three real billable provider sessions. It verifies invalid-role rejection, guest protection on the authenticated kiosk endpoint, ownership checks and duplicate-call rejection. It does not test spoken audio quality.
+
+## Avatar configuration and calibration
+
+Preview session creation validates the dedicated public PAL. An invalid/deleted PAL is replaced under a short global provisioning lease using Ananya's current face and voice, without school documents or account memory. Authentication, credit and other provider failures do not trigger replacement.
+
+Sign in as an organisation manager (in the preview teacher's organisation), open `/preview?role=student`, and choose **Calibrate**. Genesis's video placement, model, loading orb and fade controls preview immediately; **Save globally** persists to the source teacher. The public preview and signed-in kiosk both load these values. Anonymous visitors cannot change the saved calibration.

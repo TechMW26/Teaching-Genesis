@@ -984,3 +984,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .public-preview-stage .avatar-kiosk-portrait {inset:80px 0 210px;height:calc(100% - 290px);object-position:center;max-width:800px;margin:auto;border-radius:32px;mask-image:none;-webkit-mask-image:none}
 .public-preview-stage .teacher-kiosk-controls {width:min(460px,calc(100vw - 32px));min-width:0}
 @media(max-width:600px){.public-preview-stage .teacher-kiosk-header{flex-wrap:wrap;justify-content:space-between}.public-preview-stage .teacher-kiosk-header span{order:3;width:100%;text-align:center}.public-preview-stage .avatar-kiosk-portrait{inset:100px 16px 210px;width:calc(100% - 32px);height:calc(100% - 310px)}}
+
+/* Portrait avatars share the Genesis calibration controls without a body cutout. */
+.avatar-kiosk-agent-layer:not(.has-full-body) .kiosk-chroma-video {
+  transform:translate3d(var(--video-x,0%),var(--video-y,2%),0) scale(var(--video-scale,.42));
+  transform-origin:50% 50%;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0 var(--video-fade-start,38%),rgba(0,0,0,var(--video-fade-mid-alpha,.45)) var(--video-fade-mid,50%),rgba(0,0,0,var(--video-fade-end-alpha,0)) var(--video-fade-end,64%) 100%);
+  mask-image:linear-gradient(to bottom,#000 0 var(--video-fade-start,38%),rgba(0,0,0,var(--video-fade-mid-alpha,.45)) var(--video-fade-mid,50%),rgba(0,0,0,var(--video-fade-end-alpha,0)) var(--video-fade-end,64%) 100%);
+}
+.avatar-kiosk-agent-layer:not(.has-full-body) .avatar-kiosk-portrait {transform:scale(calc(var(--model-height-number,95) / 95));transform-origin:50% 100%}
+.avatar-kiosk-agent-layer[data-avatar-slug="ananya"] {top:90px;bottom:190px}
+.kiosk-calibration-panel {z-index:80}

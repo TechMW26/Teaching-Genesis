@@ -1,4 +1,5 @@
 import "server-only";
+import { tavusError } from "./tavus-errors";
 export async function tavusRequest<T>(
   path: string,
   body?: unknown,
@@ -14,10 +15,7 @@ export async function tavusRequest<T>(
     signal: AbortSignal.timeout(45000),
     cache: "no-store",
   });
-  if (!r.ok)
-    throw new Error(
-      `Teacher service returned ${r.status}. Please retry or check the provider configuration.`,
-    );
+  if (!r.ok) throw tavusError(r.status, await r.text());
   const t = await r.text();
   return (t ? JSON.parse(t) : {}) as T;
 }

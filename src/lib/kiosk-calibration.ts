@@ -50,6 +50,7 @@ export function calibrationStyle(calibration: KioskCalibration): CalibrationStyl
     "--orb-x": `${calibration.orbOffsetX}%`,
     "--orb-y": `${calibration.orbOffsetY}%`,
     "--orb-opacity": String(calibration.orbOpacity / 100),
+    "--model-height-number": String(calibration.modelHeight),
     "--model-height": `${calibration.modelHeight}%`,
     "--video-scale": String(calibration.videoScale / 100),
     "--video-x": `${calibration.videoOffsetX}%`,

@@ -129,7 +129,8 @@ function KioskSession({
     kiosk.visual.status === "ready" &&
     Boolean(kiosk.visual.faceId && kiosk.visual.palId);
   const tavusFullPipeline = kiosk.visual.pipelineMode === "full";
-  const cutoutUrl = getAvatarCutoutUrl(kiosk.slug);
+  const scenicCutout = getAvatarCutoutUrl(kiosk.slug);
+  const cutoutUrl = scenicCutout || (kiosk.slug === "ananya" ? kiosk.visual.imageUrl : undefined);
   const faceFilter = resolveFaceFilter(kiosk.slug, calibration.faceFilter);
   const activePresence = remotePresence ?? {
     faceDetected: localFaceDetected,
@@ -635,7 +636,7 @@ function KioskSession({
       />
       <div className="avatar-kiosk-vignette" aria-hidden="true" />
 
-      {cutoutUrl && (
+      {scenicCutout && (
         <>
           <div className="avatar-kiosk-ground" aria-hidden="true" />
           <div className="avatar-kiosk-grass is-back" aria-hidden="true" />
@@ -691,10 +692,10 @@ function KioskSession({
           />
         )}
       </div>
-      {cutoutUrl && (
+      {scenicCutout && (
         <div className="avatar-kiosk-grass is-front" aria-hidden="true" />
       )}
-      {canConfigure && cutoutUrl && (
+      {canConfigure && (
         <KioskCalibrationPanel
           kioskId={kiosk.id}
           initialCalibration={kiosk.calibration}

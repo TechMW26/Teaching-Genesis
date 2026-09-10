@@ -13,5 +13,5 @@ export async function publicPreviewConfig() {
     const face=await tavusRequest<{status:string}>(`faces/${encodeURIComponent(teacher.visual.faceId)}`).catch(()=>null);
     ready=!!face && ['ready','completed'].includes(face.status.toLowerCase());
   }
-  return {...config,name:teacher.name,imageUrl:teacher.visual.imageUrl,faceId:teacher.visual.faceId,ready:ready && !!teacher.visual.faceId && !!config.palId};
+  return {...config,name:teacher.name,slug:teacher.slug,calibration:teacher.calibration,voiceId:teacher.visual.tavusVoiceId || teacher.elevenLabs.voiceId,imageUrl:teacher.visual.imageUrl,faceId:teacher.visual.faceId,ready:ready && !!teacher.visual.faceId};
 }
