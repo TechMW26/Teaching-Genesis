@@ -12,11 +12,15 @@ export type VisualStatus =
   | "ready"
   | "failed";
 
-export type FaceFilterChoice = "auto" | "off" | "shivaji" | "sandipani";
+export type FaceFilterChoice = "auto" | "off" | "glasses";
 export type LoadingOrbPreset = "off" | "aurora" | "ember" | "toxic" | "ice" | "plasma" | "ghost" | "daylight";
 
 export type KioskCalibration = {
   faceFilter: FaceFilterChoice;
+  glassesScaleX: number;
+  glassesScaleY: number;
+  glassesOffsetX: number;
+  glassesOffsetY: number;
   loadingOrb: LoadingOrbPreset;
   orbScale: number;
   orbOffsetX: number;

@@ -1,29 +1,36 @@
 import type { FaceFilterChoice } from "@/lib/types";
-
-export type FaceFilterKind = Exclude<FaceFilterChoice, "auto" | "off">;
-
-export const FACE_FILTER_OPTIONS: ReadonlyArray<{ value: FaceFilterChoice; label: string }> = [
-  { value: "auto", label: "Auto identity" },
+export type FaceFilterKind = "glasses";
+export const FACE_FILTER_OPTIONS: ReadonlyArray<{
+  value: FaceFilterChoice;
+  label: string;
+}> = [
+  { value: "auto", label: "Auto · teacher glasses" },
   { value: "off", label: "Filter off" },
-  { value: "shivaji", label: "Shivaji beard" },
-  { value: "sandipani", label: "Sandipani hair & beard" },
+  { value: "glasses", label: "Tracked glasses" },
 ];
-
-const AUTO_FILTERS: Record<string, FaceFilterKind | undefined> = {
-  "shivaji-maharaj": "shivaji",
-  "sage-sandipani": "sandipani",
-};
-
-export function resolveFaceFilter(slug: string, choice: FaceFilterChoice): FaceFilterKind | null {
-  if (choice === "off") return null;
-  if (choice !== "auto") return choice;
-  return AUTO_FILTERS[slug] ?? null;
+export function resolveFaceFilter(
+  slug: string,
+  choice: FaceFilterChoice,
+): FaceFilterKind | null {
+  if (choice === "glasses") return "glasses";
+  if (choice === "auto" && slug === "ananya") return "glasses";
+  return null;
 }
-
+// Tracking loss must never hide the teacher's live video.
 export function isFilteredVideoReady(
   hasVideoFrame: boolean,
-  filter: FaceFilterKind | null,
-  readyFilter: FaceFilterKind | null,
+  _filter: FaceFilterKind | null,
+  _readyFilter: FaceFilterKind | null,
 ) {
-  return hasVideoFrame && (filter === null || readyFilter === filter);
+  void _filter;
+  void _readyFilter;
+  return hasVideoFrame;
+}
+
+export function normalizeFaceFilterChoice(value: unknown): FaceFilterChoice {
+  return value === undefined
+    ? "auto"
+    : value === "auto" || value === "glasses"
+      ? value
+      : "off";
 }

@@ -1,28 +1,46 @@
-import { describe, expect, it } from "vitest";
-
-import { FACE_FILTER_OPTIONS, isFilteredVideoReady, resolveFaceFilter } from "@/lib/face-filters";
-
-describe("resolveFaceFilter", () => {
-  it("uses the identity filter for known avatars in auto mode", () => {
-    expect(resolveFaceFilter("shivaji-maharaj", "auto")).toBe("shivaji");
-    expect(resolveFaceFilter("sage-sandipani", "auto")).toBe("sandipani");
-    expect(resolveFaceFilter("rani-laxmi-bai", "auto")).toBeNull();
+import { describe, it, expect } from "vitest";
+import {
+  FACE_FILTER_OPTIONS,
+  resolveFaceFilter,
+  isFilteredVideoReady,
+} from "@/lib/face-filters";
+import { kioskCalibrationSchema } from "@/lib/schemas";
+import { DEFAULT_KIOSK_CALIBRATION } from "@/lib/kiosk-calibration";
+describe("teacher filters", () => {
+  it("offers only automatic glasses, off and tracked glasses", () => {
+    expect(FACE_FILTER_OPTIONS.map((x) => x.value)).toEqual([
+      "auto",
+      "off",
+      "glasses",
+    ]);
+    expect(resolveFaceFilter("ananya", "auto")).toBe("glasses");
+    expect(resolveFaceFilter("ananya", "off")).toBeNull();
+    expect(resolveFaceFilter("other", "glasses")).toBe("glasses");
+    expect(resolveFaceFilter("shivaji-maharaj", "auto")).toBeNull();
   });
-
-  it("allows an admin to force or disable a filter", () => {
-    expect(resolveFaceFilter("rani-laxmi-bai", "shivaji")).toBe("shivaji");
-    expect(resolveFaceFilter("shivaji-maharaj", "off")).toBeNull();
+  it("keeps the live teacher visible during tracker loading or loss", () => {
+    expect(isFilteredVideoReady(true, "glasses", null)).toBe(true);
+    expect(isFilteredVideoReady(false, "glasses", "glasses")).toBe(false);
   });
-
-  it("describes the Shivaji option as beard-only", () => {
-    expect(FACE_FILTER_OPTIONS.find((option) => option.value === "shivaji")?.label).toBe("Shivaji beard");
-  });
-
-  it("keeps filtered video hidden until its face layer is ready", () => {
-    expect(isFilteredVideoReady(true, "shivaji", null)).toBe(false);
-    expect(isFilteredVideoReady(true, "shivaji", "sandipani")).toBe(false);
-    expect(isFilteredVideoReady(true, "shivaji", "shivaji")).toBe(true);
-    expect(isFilteredVideoReady(true, null, null)).toBe(true);
-    expect(isFilteredVideoReady(false, "shivaji", "shivaji")).toBe(false);
+  it("persists bounded glasses calibration and rejects removed choices", () => {
+    expect(
+      kioskCalibrationSchema.safeParse({
+        ...DEFAULT_KIOSK_CALIBRATION,
+        faceFilter: "glasses",
+        glassesScaleX: 125,
+      }).success,
+    ).toBe(true);
+    expect(
+      kioskCalibrationSchema.safeParse({
+        ...DEFAULT_KIOSK_CALIBRATION,
+        faceFilter: "shivaji",
+      }).success,
+    ).toBe(false);
+    expect(
+      kioskCalibrationSchema.safeParse({
+        ...DEFAULT_KIOSK_CALIBRATION,
+        glassesScaleX: 201,
+      }).success,
+    ).toBe(false);
   });
 });

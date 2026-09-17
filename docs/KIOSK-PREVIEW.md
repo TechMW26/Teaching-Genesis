@@ -25,3 +25,11 @@ The public and signed-in teacher kiosks expose a `show_blackboard` provider tool
 Run `node scripts/configure-blackboard.cjs` to register and attach the tool to the current school and public Ananya PALs. Future PAL creation attaches the saved tool automatically. Daily messages are accepted only from the remote meeting owner with the active conversation ID, validated against a bounded schema and acknowledged with a tool result.
 
 Images and playable WebM/MP4 videos are fetched from Wikimedia Commons, with source/licence attribution and alternate results. Search availability and relevance vary; the teacher receives a result summary or error and must not fabricate success. Videos have native controls; browsers may require pressing Play. During playback the teacher audio and learner microphone are muted to prevent feedback, and restored when paused, ended or closed. Media discovery is same-origin and rate limited. This is not arbitrary web or YouTube playback.
+
+## Teacher glasses filter
+
+Face filter options are Auto (glasses for Ananya), Off, and Tracked glasses. Beard, hair and moustache attachments are no longer rendered or offered. Historical numeric calibration fields remain readable for compatibility; invalid historical filter choices fall back to Off. Ananya's existing Auto setting enables glasses in both public and signed-in kiosks.
+
+The overlay tracks the teacher video only, using both eye contours and temples. Each lens follows its eye position, projected width and roll. Time-based smoothing follows scale changes and reacquires after large movement; loss of landmarks, stalled frames or a disabled filter clears the overlay without hiding the teacher. Inference uses a downscaled frame at up to 25 Hz. Managers can adjust frame width, height and horizontal/vertical offsets through Calibrate, then Save globally. The idle portrait is unchanged.
+
+Validation includes the actual Ananya preview video with visible tracked glasses, calibration UI inspection, synthetic landmark tests for roll/perspective/scale/reacquisition, and schema limits. A live call under varied lighting or extreme head turns was not exercised.

@@ -1,3 +1,4 @@
+import {normalizeFaceFilterChoice} from './face-filters';
 import type { KioskAgent } from "@/lib/types";
 import { DEFAULT_KIOSK_CALIBRATION } from "@/lib/kiosk-calibration";
 
@@ -39,6 +40,7 @@ export function normalizeKiosk(kiosk: KioskAgent): KioskAgent {
     calibration: {
       ...DEFAULT_KIOSK_CALIBRATION,
       ...kiosk.calibration,
+      faceFilter:normalizeFaceFilterChoice(kiosk.calibration?.faceFilter),
     },
   };
 }

@@ -44,7 +44,11 @@ export const loginSchema = z.object({
 });
 
 export const kioskCalibrationSchema = z.object({
-  faceFilter: z.enum(["auto", "off", "shivaji", "sandipani"]),
+  glassesScaleX:z.number().min(50).max(200).default(100),
+  glassesScaleY:z.number().min(50).max(200).default(100),
+  glassesOffsetX:z.number().min(-50).max(50).default(0),
+  glassesOffsetY:z.number().min(-50).max(50).default(0),
+  faceFilter: z.enum(["auto", "off", "glasses"]),
   loadingOrb: z.enum(["off", "aurora", "ember", "toxic", "ice", "plasma", "ghost", "daylight"]),
   orbScale: z.number().min(40).max(250),
   orbOffsetX: z.number().min(-50).max(50),

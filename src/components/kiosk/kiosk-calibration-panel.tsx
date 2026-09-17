@@ -212,29 +212,14 @@ export function KioskCalibrationPanel({
         <CalibrationSlider field="pngFadeIntensity" label="Fade intensity" min={0} max={100} value={draft.pngFadeIntensity} onChange={update} />
       </section>
 
-      {activeFilter === "sandipani" && <section>
-        <h3>Tracked hair</h3>
-        <CalibrationSlider field="hairScaleX" label="Hair width" min={50} max={250} value={draft.hairScaleX} onChange={update} />
-        <CalibrationSlider field="hairScaleY" label="Hair height" min={50} max={250} value={draft.hairScaleY} onChange={update} />
-        <CalibrationSlider field="hairOffsetX" label="Move left / right" min={-50} max={50} value={draft.hairOffsetX} onChange={update} />
-        <CalibrationSlider field="hairOffsetY" label="Move up / down" min={-50} max={50} value={draft.hairOffsetY} onChange={update} />
+      {activeFilter === "glasses" && <section>
+        <h3>Tracked glasses</h3>
+        <p>Glasses follow the teacher’s eyes. Adjust their fit during a live session.</p>
+        <CalibrationSlider field="glassesScaleX" label="Frame width" min={50} max={200} value={draft.glassesScaleX} onChange={update} />
+        <CalibrationSlider field="glassesScaleY" label="Frame height" min={50} max={200} value={draft.glassesScaleY} onChange={update} />
+        <CalibrationSlider field="glassesOffsetX" label="Move left / right" min={-50} max={50} value={draft.glassesOffsetX} onChange={update} />
+        <CalibrationSlider field="glassesOffsetY" label="Move up / down" min={-50} max={50} value={draft.glassesOffsetY} onChange={update} />
       </section>}
-
-      {activeFilter === "sandipani" && <section>
-        <h3>Tracked moustache</h3>
-        <CalibrationSlider field="moustacheScaleX" label="Moustache width" min={50} max={250} value={draft.moustacheScaleX} onChange={update} />
-        <CalibrationSlider field="moustacheScaleY" label="Moustache height" min={50} max={250} value={draft.moustacheScaleY} onChange={update} />
-        <CalibrationSlider field="moustacheOffsetX" label="Move left / right" min={-50} max={50} value={draft.moustacheOffsetX} onChange={update} />
-        <CalibrationSlider field="moustacheOffsetY" label="Move up / down" min={-50} max={50} value={draft.moustacheOffsetY} onChange={update} />
-      </section>}
-
-      <section>
-        <h3>Tracked beard</h3>
-        <CalibrationSlider field="beardScaleX" label="Beard width" min={50} max={250} value={draft.beardScaleX} onChange={update} />
-        <CalibrationSlider field="beardScaleY" label="Beard height" min={50} max={250} value={draft.beardScaleY} onChange={update} />
-        <CalibrationSlider field="beardOffsetX" label="Move left / right" min={-50} max={50} value={draft.beardOffsetX} onChange={update} />
-        <CalibrationSlider field="beardOffsetY" label="Move up / down" min={-50} max={50} value={draft.beardOffsetY} onChange={update} />
-      </section>
 
       {message && <p className="kiosk-calibration-message" role="status">{message}</p>}
       <footer>

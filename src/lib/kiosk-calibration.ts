@@ -4,6 +4,7 @@ import type { KioskCalibration } from "@/lib/types";
 
 export const DEFAULT_KIOSK_CALIBRATION: KioskCalibration = {
   faceFilter: "auto",
+  glassesScaleX:100, glassesScaleY:100, glassesOffsetX:0, glassesOffsetY:0,
   loadingOrb: "aurora",
   orbScale: 100,
   orbOffsetX: 0,
