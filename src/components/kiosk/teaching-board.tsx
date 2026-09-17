@@ -2,7 +2,9 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
 import katex from "katex";
-import { chalkEquation, chalkNotes } from "@/lib/blackboard/chalk";
+import { chalkDisplayEquation } from "@/lib/blackboard/chalk";
+import {ChalkText} from "./chalk-text";
+import {ChalkWrite} from "./chalk-write";
 import "katex/dist/katex.min.css";
 import type { BoardPage } from "@/lib/blackboard/protocol";
 import {TeachingQuestion} from "./teaching-question";
@@ -13,7 +15,9 @@ function Diagram({ page, compact }: { page: BoardPage; compact: boolean }) {
   const [png, setPng] = useState("");
   useEffect(() => {
     let stopped = false;
-    void Promise.resolve().then(() => {
+    void Promise.resolve().then(async () => {
+      await Promise.all([document.fonts.load('21px "Guruji Chalk"'),document.fonts.load('21px "Guruji Hindi Chalk"')]).catch(()=>{});
+      if(stopped)return;
       const c = document.createElement("canvas");
       c.width = compact ? 600 : 1200;
       c.height = 650;
@@ -45,7 +49,7 @@ function Diagram({ page, compact }: { page: BoardPage; compact: boolean }) {
       };
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "21px Georgia";
+      ctx.font = '21px "Guruji Chalk", "Guruji Hindi Chalk", cursive';
       ctx.strokeStyle = "#d5e8c0";
       ctx.fillStyle = "#fff8dd";
       ctx.lineWidth = 3;
@@ -182,17 +186,16 @@ export function TeachingBoard({
         >
           {shown?.mode==='question'&&shown.question&&<TeachingQuestion key={shown.question.id+shown.question.prompt} question={shown.question} canAnswer={canAnswer&&!held} onAnswer={onAnswer}/>}
           {shown?.mode!=='question'&&shown?.title && shown.title !== "Blackboard" && (
-            <h2>{shown.title}</h2>
+            <h2><ChalkText value={shown.title} inline/></h2>
           )}
           {shown?.text && (
-            <p className="chalk-notes">{chalkNotes(shown.text)}</p>
+            <div className="chalk-notes"><ChalkText value={shown.text} delay={180}/></div>
           )}
           {shown?.equations.map((equation, i) => (
-            <div
-              key={i}
+            <ChalkWrite key={equation+i} value={equation} delay={280+i*220}><div
               className="chalk-equation"
               dangerouslySetInnerHTML={{
-                __html: katex.renderToString(chalkEquation(equation), {
+                __html: katex.renderToString(chalkDisplayEquation(equation), {
                   displayMode: true,
                   throwOnError: false,
                   trust: false,
@@ -201,7 +204,7 @@ export function TeachingBoard({
                   output: "htmlAndMathml",
                 }),
               }}
-            />
+            /></ChalkWrite>
           ))}
           {!!shown?.nodes.length && <Diagram page={shown} compact={compact} />}
           {media && (
