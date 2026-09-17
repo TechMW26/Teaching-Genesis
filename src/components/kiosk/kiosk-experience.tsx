@@ -5,6 +5,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import {createSpokenQuestionMirror} from "@/lib/blackboard/spoken-question";
 import {useTeachingBoard} from "@/hooks/use-teaching-board";
 import {boardCommand,BoardCommandError,parseBoardEvent} from "@/lib/blackboard/protocol";
 const TeachingBoard=dynamic(()=>import("./teaching-board").then(m=>m.TeachingBoard),{ssr:false});
@@ -241,11 +242,14 @@ function KioskSession({
       startAudioOff: !tavusFullPipeline,
     });
     dailyRef.current = call;
+    const mirrorQuestion=createSpokenQuestionMirror(session.conversation_id);
     const handled=new Set<string>();
     let boardQueue=Promise.resolve();
     call.on("app-message",event=>{
       const sender=call.participants()[event.fromId];
       if(dailyRef.current!==call || !sender || sender.local || !sender.owner)return;
+      const spokenQuestion=mirrorQuestion(event.data);
+      if(spokenQuestion)boardQueue=boardQueue.then(async()=>{if(dailyRef.current===call)await runBoard(spokenQuestion)}).catch(()=>{});
       let parsed;
       try {parsed=parseBoardEvent(event.data,session.conversation_id)}catch(error){
         if(error instanceof BoardCommandError)call.sendAppMessage({message_type:"conversation",event_type:"conversation.tool_result",conversation_id:session.conversation_id,properties:{tool_call_id:error.toolCallId,output:error.message,status:"error"}},event.fromId);
