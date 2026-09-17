@@ -584,9 +584,10 @@ function KioskSession({
       {scenicCutout && (
         <div className="avatar-kiosk-grass is-front" aria-hidden="true" />
       )}
-      {canConfigure && (
+      {(canConfigure || !!previewRole) && (
         <KioskCalibrationPanel
           kioskId={kiosk.id}
+          canSaveGlobally={canConfigure}
           initialCalibration={kiosk.calibration}
           activeFilter={faceFilter}
           onPreview={setCalibration}

@@ -44,6 +44,9 @@ export const loginSchema = z.object({
 });
 
 export const kioskCalibrationSchema = z.object({
+  pngScale:z.number().min(50).max(200).default(100),
+  pngOffsetX:z.number().min(-50).max(50).default(0),
+  pngOffsetY:z.number().min(-50).max(50).default(0),
   glassesScaleX:z.number().min(50).max(200).default(100),
   glassesScaleY:z.number().min(50).max(200).default(100),
   glassesOffsetX:z.number().min(-50).max(50).default(0),

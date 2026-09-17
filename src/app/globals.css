@@ -1022,3 +1022,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media(prefers-reduced-motion:reduce){.teacher-stage .avatar-kiosk-agent-layer{transition:none}}
 
 .chalk-content.is-compact .chalk-diagram{height:650px}
+
+.avatar-kiosk-full-body{transform:translate(var(--png-x,0%),var(--png-y,0%)) scale(var(--png-scale,1));transform-origin:center bottom}
+.avatar-kiosk-agent-layer:not(.has-full-body) .avatar-kiosk-portrait{transform:translate(var(--png-x,0%),var(--png-y,0%)) scale(calc(var(--model-height-number,95) / 95 * var(--png-scale,1)));transform-origin:center bottom}
+.calibration-choices{display:grid;gap:10px;margin:16px 0}

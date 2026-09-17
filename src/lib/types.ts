@@ -27,6 +27,9 @@ export type KioskCalibration = {
   orbOffsetY: number;
   orbOpacity: number;
   modelHeight: number;
+  pngScale: number;
+  pngOffsetX: number;
+  pngOffsetY: number;
   videoScale: number;
   videoOffsetX: number;
   videoOffsetY: number;

@@ -90,7 +90,7 @@ describe("kioskCalibrationSchema", () => {
   };
 
   it("accepts a complete portrait calibration", () => {
-    expect(kioskCalibrationSchema.parse(calibration)).toEqual({...calibration,glassesScaleX:100,glassesScaleY:100,glassesOffsetX:0,glassesOffsetY:0});
+    expect(kioskCalibrationSchema.parse(calibration)).toEqual({...calibration,glassesScaleX:100,glassesScaleY:100,glassesOffsetX:0,glassesOffsetY:0,pngScale:100,pngOffsetX:0,pngOffsetY:0});
   });
 
   it("preserves decimal placement values for fine calibration", () => {
