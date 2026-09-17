@@ -5,6 +5,8 @@ import katex from "katex";
 import { chalkEquation, chalkNotes } from "@/lib/blackboard/chalk";
 import "katex/dist/katex.min.css";
 import type { BoardPage } from "@/lib/blackboard/protocol";
+import {TeachingQuestion} from "./teaching-question";
+import type {TeachingQuestion as Question} from "@/lib/blackboard/protocol";
 import { BoardAnnotations } from "./board-annotations";
 
 function Diagram({ page, compact }: { page: BoardPage; compact: boolean }) {
@@ -129,9 +131,13 @@ export function TeachingBoard({
   busy,
   onClose,
   onMediaPlaying,
+  canAnswer=false,
+  onAnswer=()=>{},
 }: {
   page: BoardPage | null;
   busy: boolean;
+  canAnswer?:boolean;
+  onAnswer?:(question:Question,answer:string)=>void;
   onClose: () => void;
   onMediaPlaying: (playing: boolean) => void;
 }) {
@@ -174,7 +180,8 @@ export function TeachingBoard({
           ref={content}
           style={{ width: compact ? 600 : 1000, transform: `scale(${scale})` }}
         >
-          {shown?.title && shown.title !== "Blackboard" && (
+          {shown?.mode==='question'&&shown.question&&<TeachingQuestion key={shown.question.id+shown.question.prompt} question={shown.question} canAnswer={canAnswer&&!held} onAnswer={onAnswer}/>}
+          {shown?.mode!=='question'&&shown?.title && shown.title !== "Blackboard" && (
             <h2>{shown.title}</h2>
           )}
           {shown?.text && (

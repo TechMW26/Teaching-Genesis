@@ -6,7 +6,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {useTeachingBoard} from "@/hooks/use-teaching-board";
-import {BoardCommandError,parseBoardEvent} from "@/lib/blackboard/protocol";
+import {boardCommand,BoardCommandError,parseBoardEvent} from "@/lib/blackboard/protocol";
 const TeachingBoard=dynamic(()=>import("./teaching-board").then(m=>m.TeachingBoard),{ssr:false});
 import DailyIframe, { type DailyCall } from "@daily-co/daily-js";
 import { ConversationProvider, useConversation } from "@elevenlabs/react";
@@ -229,6 +229,7 @@ function KioskSession({
       conversation_id: string;
     };
     tavusConversationId.current = session.conversation_id;
+    if(previewRole)await runBoard(boardCommand.parse({mode:'question',question:{id:'onboarding-class',type:'short_verbal',prompt:previewRole==='teacher'?'आप कौन सी class पढ़ाते हैं?':previewRole==='parent'?'आपका बच्चा किस class में है?':'आप किस class में हैं?'}}));
     publishVisualSession({
       conversationUrl: session.conversation_url,
       meetingToken: session.meeting_token,
@@ -522,7 +523,12 @@ function KioskSession({
           <button onClick={board.show}>Annotate</button>
         </div>
       </div>
-      {board.open && <TeachingBoard page={board.page} busy={board.busy} onClose={()=>{onMediaPlaying(false);closeBoard()}} onMediaPlaying={onMediaPlaying}/>}
+      {board.open && <TeachingBoard canAnswer={connected && tavusFullPipeline} onAnswer={(question,answer)=>{
+        const call=dailyRef.current,id=tavusConversationId.current;
+        if(!connected||!call||call.isDestroyed()||!id||board.page?.question?.id!==question.id)throw Error('This question is no longer active.');
+        call.sendAppMessage({message_type:'conversation',event_type:'conversation.interrupt',conversation_id:id},'*');
+        call.sendAppMessage({message_type:'conversation',event_type:'conversation.respond',conversation_id:id,properties:{text:JSON.stringify({kind:'learner_answer',questionId:question.id,question:question.prompt,answer:answer.slice(0,500)})}},'*');
+      }} page={board.page} busy={board.busy} onClose={()=>{onMediaPlaying(false);closeBoard()}} onMediaPlaying={onMediaPlaying}/>}
       <div className="avatar-kiosk-vignette" aria-hidden="true" />
 
       {scenicCutout && (

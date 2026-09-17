@@ -70,6 +70,7 @@ export function useTeachingBoard() {
         if (gen === generation.current) setBusy(false);
       }
     }
+    if (command.mode === "question" && command.question) return "Question displayed: " + command.question.prompt + ". Read this question aloud, then wait for the learner answer. Do not reveal the answer or replace the question yet.";
     return (
       "Blackboard displayed: " +
       command.title +
