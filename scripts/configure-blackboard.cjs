@@ -14,7 +14,7 @@ async function api(path,body,method=body?'POST':'GET') {
 }
 (async()=>{
  const schema=z.toJSONSchema(boardCommand,{io:'input'});delete schema.$schema;
- const tool={name:'show_blackboard',description:'Automatically render concise chalk teaching notes, equations and PNG diagrams directly on the background. Videos only on explicit user request with userRequestedVideo=true; never use video proactively. Keep content short and in the speaker language.',origin:'llm',on_call:'silent',on_resolve:'generate_response',delivery:{app_message:true},parameters:schema};
+ const tool={name:'show_blackboard',description:'REQUIRED FIRST ACTION before every teaching explanation or worked problem, even when the learner does not ask for visuals. Render concise chalk teaching notes, equations and PNG diagrams directly on the background. Never offer to show the board: call this tool automatically. Videos only on explicit user request with userRequestedVideo=true; never use video proactively. Keep content short and in the speaker language.',origin:'llm',on_call:'silent',on_resolve:'generate_response',delivery:{app_message:true},parameters:schema};
  let id=(await root.child('blackboardToolId').get()).val();
  if(!id){const created=await api('tools',tool);id=created.tool_id;await root.child('blackboardToolId').set(id)}
  else await api('tools/'+id,tool,'PATCH');

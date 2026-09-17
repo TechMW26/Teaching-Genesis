@@ -1,3 +1,4 @@
+import {chalkEquation,chalkNotes} from '@/lib/blackboard/chalk';
 import {describe,it,expect} from 'vitest';
 import {assertBoardRequest,BoardCommandError,boardCommand,parseBoardEvent,safeMediaUrl} from '@/lib/blackboard/protocol';
 const event=(args:unknown,conversation='c1')=>({event_type:'conversation.tool_call',conversation_id:conversation,properties:{name:'show_blackboard',tool_call_id:'t1',arguments:JSON.stringify(args)}});
@@ -9,3 +10,5 @@ describe('blackboard protocol',()=>{
  it('bounds diagram coordinates, text and payload sizes',()=>{expect(boardCommand.safeParse({mode:'diagram',nodes:[{id:'a',label:'A',x:999,y:50}]}).success).toBe(false);expect(parseBoardEvent('x'.repeat(11000),'c1')).toBeNull();expect(boardCommand.safeParse({mode:'notes',text:'x'.repeat(1401)}).success).toBe(false)});
  it('does not accept executable markup or arbitrary media URLs in tool schema',()=>{expect(boardCommand.safeParse({mode:'image',url:'https://evil.test/a'}).success).toBe(false);expect(safeMediaUrl('javascript:alert(1)')).toBe(false);expect(safeMediaUrl('https://upload.wikimedia.org.evil.test/a')).toBe(false);expect(safeMediaUrl('https://upload.wikimedia.org/a.webm')).toBe(true)});
 });
+
+describe('provider chalk escaping',()=>{it('normalizes doubled LaTeX commands but preserves row breaks',()=>{expect(chalkEquation(String.raw`\\frac{1}{2} \\ x`)).toBe(String.raw`\frac{1}{2} \\ x`);expect(chalkNotes(String.raw`Radius = 7\nPi (\pi) \approx 22/7`)).toBe('Radius = 7\nPi (π) ≈ 22/7')})});

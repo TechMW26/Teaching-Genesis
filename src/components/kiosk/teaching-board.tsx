@@ -2,23 +2,26 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
 import katex from "katex";
+import { chalkEquation, chalkNotes } from "@/lib/blackboard/chalk";
 import "katex/dist/katex.min.css";
 import type { BoardPage } from "@/lib/blackboard/protocol";
 import { BoardAnnotations } from "./board-annotations";
 
-function Diagram({ page }: { page: BoardPage }) {
+function Diagram({ page, compact }: { page: BoardPage; compact: boolean }) {
   const [png, setPng] = useState("");
   useEffect(() => {
     let stopped = false;
     void Promise.resolve().then(() => {
       const c = document.createElement("canvas");
-      c.width = 1200;
+      c.width = compact ? 600 : 1200;
       c.height = 650;
       const ctx = c.getContext("2d");
       if (!ctx) return;
       const point = (id: string) => {
         const n = page.nodes.find((n) => n.id === id);
-        return n ? { x: 80 + n.x * 10.4, y: 70 + n.y * 5.1 } : null;
+        return n
+          ? { x: compact ? 90 + n.x * 4.2 : 80 + n.x * 10.4, y: 70 + n.y * 5.1 }
+          : null;
       };
       const label = (text: string, x: number, y: number, width: number) => {
         const words = text.split(/\s+/),
@@ -82,7 +85,7 @@ function Diagram({ page }: { page: BoardPage }) {
     return () => {
       stopped = true;
     };
-  }, [page]);
+  }, [page, compact]);
   return png ? (
     <img
       className="chalk-diagram"
@@ -138,18 +141,21 @@ export function TeachingBoard({
   const viewport = useRef<HTMLDivElement>(null),
     content = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
+  const [compact, setCompact] = useState(false);
   useEffect(() => {
     const v = viewport.current,
       c = content.current;
     if (!v || !c) return;
-    const fit = () =>
+    const fit = () => {
+      setCompact(v.clientWidth < 600);
       setScale(
         Math.min(
-          v.clientWidth / Math.max(1000, c.scrollWidth),
+          v.clientWidth / Math.max(c.offsetWidth, c.scrollWidth),
           v.clientHeight / Math.max(1, c.scrollHeight),
           1,
         ),
       );
+    };
     const observer = new ResizeObserver(fit);
     observer.observe(v);
     observer.observe(c);
@@ -164,20 +170,22 @@ export function TeachingBoard({
       </div>
       <div className="chalk-viewport" ref={viewport}>
         <div
-          className="chalk-content"
+          className={`chalk-content ${compact ? "is-compact" : ""}`}
           ref={content}
-          style={{ transform: `scale(${scale})` }}
+          style={{ width: compact ? 600 : 1000, transform: `scale(${scale})` }}
         >
           {shown?.title && shown.title !== "Blackboard" && (
             <h2>{shown.title}</h2>
           )}
-          {shown?.text && <p className="chalk-notes">{shown.text}</p>}
+          {shown?.text && (
+            <p className="chalk-notes">{chalkNotes(shown.text)}</p>
+          )}
           {shown?.equations.map((equation, i) => (
             <div
               key={i}
               className="chalk-equation"
               dangerouslySetInnerHTML={{
-                __html: katex.renderToString(equation, {
+                __html: katex.renderToString(chalkEquation(equation), {
                   displayMode: true,
                   throwOnError: false,
                   trust: false,
@@ -188,7 +196,7 @@ export function TeachingBoard({
               }}
             />
           ))}
-          {!!shown?.nodes.length && <Diagram page={shown} />}
+          {!!shown?.nodes.length && <Diagram page={shown} compact={compact} />}
           {media && (
             <figure>
               {media.kind === "image" ? (

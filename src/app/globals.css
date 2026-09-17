@@ -1020,3 +1020,5 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .board-tools button[aria-pressed=true]{background:#45634a}.board-tools span{margin-left:4px;text-transform:capitalize}.board-dismiss{position:absolute;right:-12px;top:-18px;font-size:24px;z-index:3}
 @media(max-width:700px){.teacher-stage.has-blackboard .avatar-kiosk-agent-layer{left:-2%;right:68%;top:70px;bottom:70%}.teacher-stage.has-blackboard .teacher-kiosk-controls{left:auto;right:14px;top:80px;bottom:auto;transform:none;width:62%}.teaching-board{left:12px;right:12px;top:31%;bottom:12px}.board-tools span{display:none}.board-tools button{font-size:12px;padding:8px}.chalk-viewport{inset:8px 0 58px}}
 @media(prefers-reduced-motion:reduce){.teacher-stage .avatar-kiosk-agent-layer{transition:none}}
+
+.chalk-content.is-compact .chalk-diagram{height:650px}
