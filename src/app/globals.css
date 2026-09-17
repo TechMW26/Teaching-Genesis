@@ -996,3 +996,37 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .avatar-kiosk-agent-layer[data-avatar-slug="ananya"] {top:90px;bottom:190px}
 .kiosk-calibration-panel {z-index:80}
 .avatar-kiosk-agent-layer[data-avatar-slug="ananya"] .avatar-kiosk-full-body {left:0;right:0;bottom:0;width:100%;height:100%}
+/* Teaching stage: avatar and board occupy independent regions. */
+.teacher-stage {background:radial-gradient(ellipse at 55% 35%,#1b382a,#07140e 85%)}
+.teacher-stage .avatar-kiosk-agent-layer {transition:left .7s cubic-bezier(.22,1,.36,1),right .7s cubic-bezier(.22,1,.36,1),opacity .35s;left:0;right:0}
+.teacher-stage.has-blackboard .avatar-kiosk-agent-layer {right:70%;left:-2%}
+.teacher-stage.has-blackboard .teacher-kiosk-controls {left:15%;width:27%;min-width:0;padding:14px}
+.teacher-stage.has-blackboard .teacher-kiosk-controls p {font-size:16px}
+.teacher-stage.has-blackboard .teacher-kiosk-controls>div {flex-wrap:wrap}
+.teaching-board {position:absolute;z-index:20;left:31%;right:3%;top:85px;bottom:35px;border:1px solid #719c7344;border-radius:22px;background:linear-gradient(135deg,#183c2cdd,#0a251aee);box-shadow:inset 0 0 80px #06150e66,0 20px 50px #0003;color:#f0f5e4;display:flex;flex-direction:column;animation:board-enter .7s ease both}
+.teaching-board>header {display:flex;align-items:center;justify-content:space-between;padding:22px 28px;border-bottom:1px solid #c8e3b426}
+.teaching-board small {font-size:10px;letter-spacing:.2em;color:#b9ce9b}
+.teaching-board h2 {font-size:25px;margin-top:5px}
+.teaching-board button {cursor:pointer;border:1px solid #d8ebc34d;border-radius:9px;padding:8px 12px;background:#214c36;color:#eff8e5}
+.teaching-board>header button {font-size:24px}
+.board-content {overflow:auto;flex:1;padding:26px;min-height:0}
+.board-notes {white-space:pre-wrap;font-size:20px;line-height:1.8}
+.board-equation {font-size:clamp(17px,2.2vw,28px);overflow:auto;margin:20px 0;padding:14px;border-bottom:1px dashed #d6e8c44d;animation:board-enter .45s ease both}
+.board-diagram {width:100%;min-height:230px;max-height:55vh}
+.board-labels {display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;font-size:13px;color:#d7e5c8}
+.board-labels li {border:1px solid #d1e7c433;border-radius:8px;padding:5px 9px}
+.board-content figure {margin:20px 0}
+.board-content figure img,.board-content video {width:100%;max-height:52vh;object-fit:contain;border-radius:12px;background:#fff}
+.board-content video {background:#07140e}
+.board-content figcaption {font-size:12px;color:#c3d3b6;margin-top:10px}
+.board-content figcaption span {display:block;margin-top:4px}
+.board-content a {text-decoration:underline;text-underline-offset:3px}
+.board-results {display:flex;gap:8px;overflow:auto}
+.board-results button {font-size:12px;flex:0 0 180px}
+.board-results button[aria-pressed=true] {border-color:#c6e5a1}
+.teaching-board form {display:flex;gap:8px;padding:16px;border-top:1px solid #c8e3b426}
+.teaching-board input,.teaching-board select {background:#0c291c;color:#eef5e2;border:1px solid #c8e3b44d;border-radius:8px;padding:10px;min-width:0}
+.teaching-board input {flex:1}
+@keyframes board-enter {from{opacity:0;translate:20px 0}to{opacity:1;translate:0 0}}
+@media(max-width:700px){.teacher-stage.has-blackboard .avatar-kiosk-agent-layer {left:-2%;right:68%;top:75px;bottom:63%}.teacher-stage.has-blackboard .teacher-kiosk-controls{left:auto;right:14px;top:90px;bottom:auto;transform:none;width:62%}.teaching-board {left:12px;right:12px;top:36%;bottom:14px}.teaching-board>header {padding:12px 16px}.teaching-board h2{font-size:19px}.board-content{padding:16px}.board-notes{font-size:16px}.teaching-board form{flex-wrap:wrap;padding:10px}.teaching-board input{flex-basis:100%}.board-content figure img,.board-content video{max-height:30vh}}
+@media(prefers-reduced-motion:reduce){.teacher-stage .avatar-kiosk-agent-layer{transition:none}.teaching-board,.board-equation{animation:none}}

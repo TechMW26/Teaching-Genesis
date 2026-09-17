@@ -4,6 +4,10 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import {useTeachingBoard} from "@/hooks/use-teaching-board";
+import {BoardCommandError,parseBoardEvent} from "@/lib/blackboard/protocol";
+const TeachingBoard=dynamic(()=>import("./teaching-board").then(m=>m.TeachingBoard),{ssr:false});
 import DailyIframe, { type DailyCall } from "@daily-co/daily-js";
 import { ConversationProvider, useConversation } from "@elevenlabs/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,17 +17,7 @@ import { KioskCalibrationPanel } from "@/components/kiosk/kiosk-calibration-pane
 import { KioskLoadingOrb } from "@/components/kiosk/kiosk-loading-orb";
 import { getAvatarCutoutUrl } from "@/lib/avatar-cutouts";
 import { resolveFaceFilter } from "@/lib/face-filters";
-import { useCameraFeed } from "@/hooks/use-camera-feed";
-import { useFacePresence } from "@/hooks/use-face-presence";
 import { useFrontDisplayBridge } from "@/hooks/use-kiosk-display-bridge";
-import {
-  FACE_DEPARTURE_TIMEOUT_MS,
-  FACE_REARM_DELAY_MS,
-  faceStartCountdown,
-  shouldAutoEnd,
-  shouldAutoStart,
-} from "@/lib/kiosk-presence";
-import { getDisplayCameraSelector } from "@/lib/camera-devices";
 import { calibrationStyle } from "@/lib/kiosk-calibration";
 import type { PublicKioskAgent } from "@/lib/types";
 
@@ -89,9 +83,17 @@ function KioskSession({
   const retryTimerRef = useRef(0);
   const visualTrackTimerRef = useRef(0);
   const audioResumeAbortRef = useRef<AbortController | null>(null);
-  const [cameraEnabled, setCameraEnabled] = useState(false);
+  const board=useTeachingBoard();
+  const {run:runBoard,close:closeBoard}=board;
+  const mediaWasMic=useRef(false);
+  const mediaPlaying=useRef(false);
+  const onMediaPlaying=useCallback((playing:boolean)=>{
+    const call=dailyRef.current;
+    if(playing&&!mediaPlaying.current){mediaWasMic.current=!!call?.localAudio();call?.setLocalAudio(false);if(tavusConversationId.current)call?.sendAppMessage({message_type:"conversation",event_type:"conversation.interrupt",conversation_id:tavusConversationId.current},"*");}
+    if(!playing&&mediaPlaying.current&&mediaWasMic.current)call?.setLocalAudio(true);
+    mediaPlaying.current=playing;if(agentAudioRef.current)agentAudioRef.current.muted=playing;
+  },[]);
   const [starting, setStarting] = useState(false);
-  const [autoStartArmed, setAutoStartArmed] = useState(true);
   const [visualConnected, setVisualConnected] = useState(false);
   const [tavusJoined, setTavusJoined] = useState(false);
   const [sessionError, setSessionError] = useState("");
@@ -100,31 +102,7 @@ function KioskSession({
   const [agentSpeaking, setAgentSpeaking] = useState(false);
   const [calibration, setCalibration] = useState(kiosk.calibration);
   const [calibrationOpen, setCalibrationOpen] = useState(false);
-  const frontCameraSelector = getDisplayCameraSelector("front");
-  const rearCameraSelector = getDisplayCameraSelector("rear");
-  const {
-    videoRef: frontCameraVideoRef,
-    isReady: frontCameraReady,
-    error: frontCameraError,
-  } = useCameraFeed({
-    enabled: cameraEnabled,
-    cameraSelector: frontCameraSelector,
-  });
-  const {
-    videoRef: localVisionVideoRef,
-    faceDetected: localFaceDetected,
-    faceCount: localFaceCount,
-    facePresenceDurationMs: localFacePresenceDurationMs,
-    lastFaceSeenAt: localLastFaceSeenAt,
-    isReady: localVisionReady,
-    error: localVisionError,
-  } = useFacePresence({
-    enabled: cameraEnabled,
-    cameraSelector: rearCameraSelector,
-  });
-  const { remotePresence, publishVisualSession } = useFrontDisplayBridge(
-    kiosk.slug, !previewRole,
-  );
+  const {publishVisualSession}=useFrontDisplayBridge(kiosk.slug,false);
   const visualReady =
     kiosk.visual.status === "ready" &&
     Boolean(kiosk.visual.faceId && kiosk.visual.palId);
@@ -132,16 +110,6 @@ function KioskSession({
   const scenicCutout = getAvatarCutoutUrl(kiosk.slug);
   const cutoutUrl = scenicCutout || (kiosk.slug === "ananya" ? kiosk.visual.imageUrl : undefined);
   const faceFilter = resolveFaceFilter(kiosk.slug, calibration.faceFilter);
-  const activePresence = remotePresence ?? {
-    faceDetected: localFaceDetected,
-    faceCount: localFaceCount,
-    facePresenceDurationMs: localFacePresenceDurationMs,
-    lastFaceSeenAt: localLastFaceSeenAt,
-    isReady: localVisionReady,
-    error: localVisionError,
-    sentAt: localLastFaceSeenAt ?? 0,
-  };
-
   const echoToVisual = useCallback(
     (message: string) => {
       if (
@@ -193,6 +161,7 @@ function KioskSession({
 
   const stopTavusSession = useCallback(
     async (keepalive = false) => {
+      closeBoard();onMediaPlaying(false);
       const conversationId = tavusConversationId.current;
       tavusConversationId.current = "";
       if (!conversationId) return;
@@ -203,7 +172,7 @@ function KioskSession({
         keepalive,
       }).catch(() => undefined);
     },
-    [sessionEndpoint],
+    [sessionEndpoint,closeBoard,onMediaPlaying],
   );
 
   useEffect(
@@ -270,6 +239,26 @@ function KioskSession({
       startAudioOff: !tavusFullPipeline,
     });
     dailyRef.current = call;
+    const handled=new Set<string>();
+    let boardQueue=Promise.resolve();
+    call.on("app-message",event=>{
+      const sender=call.participants()[event.fromId];
+      if(dailyRef.current!==call || !sender || sender.local || !sender.owner)return;
+      let parsed;
+      try {parsed=parseBoardEvent(event.data,session.conversation_id)}catch(error){
+        if(error instanceof BoardCommandError)call.sendAppMessage({message_type:"conversation",event_type:"conversation.tool_result",conversation_id:session.conversation_id,properties:{tool_call_id:error.toolCallId,output:error.message,status:"error"}},event.fromId);
+        return;
+      }
+      if(!parsed || handled.has(parsed.id))return;
+      if(handled.size>100)handled.clear();handled.add(parsed.id);
+      const {id,command}=parsed;
+      boardQueue=boardQueue.then(async()=>{
+        if(dailyRef.current!==call)return;
+        let output:string,status="success";
+        try{onMediaPlaying(false);output=await runBoard(command)}catch(e){status="error";output=e instanceof Error?e.message:"Board update failed"}
+        if(dailyRef.current===call)call.sendAppMessage({message_type:"conversation",event_type:"conversation.tool_result",conversation_id:session.conversation_id,properties:{tool_call_id:id,output,status}},event.fromId);
+      }).catch(()=>{});
+    });
     const attachRemote = () => {
       const remote = Object.values(call.participants()).find(
         (participant) =>
@@ -389,6 +378,8 @@ function KioskSession({
     }
   }, [
     sessionEndpoint,
+    runBoard,
+    onMediaPlaying,
     previewRole,
     publishVisualSession,
     stopTavusSession,
@@ -411,10 +402,6 @@ function KioskSession({
         const hasVisual = await connectVisual();
         if (!hasVisual) {
           window.clearTimeout(retryTimerRef.current);
-          retryTimerRef.current = window.setTimeout(
-            () => setAutoStartArmed(true),
-            15_000,
-          );
         }
         return;
       }
@@ -449,10 +436,6 @@ function KioskSession({
       setVisualConnected(false);
       setTavusJoined(false);
       window.clearTimeout(retryTimerRef.current);
-      retryTimerRef.current = window.setTimeout(
-        () => setAutoStartArmed(true),
-        15_000,
-      );
     } finally {
       startingRef.current = false;
       setStarting(false);
@@ -491,84 +474,9 @@ function KioskSession({
     }
   }, [conversation, publishVisualSession, stopTavusSession, tavusFullPipeline]);
 
-  useEffect(() => {
-    if (activePresence.faceDetected) return;
-    const timer = window.setTimeout(
-      () => setAutoStartArmed(true),
-      FACE_REARM_DELAY_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [activePresence.faceDetected]);
-
-  useEffect(() => {
-    if (
-      !activePresence.isReady ||
-      !shouldAutoStart({
-        armed: autoStartArmed,
-        connected,
-        connecting,
-        faceDetected: activePresence.faceDetected,
-        facePresenceDurationMs: activePresence.facePresenceDurationMs,
-      })
-    )
-      return;
-    const timer = window.setTimeout(() => {
-      setAutoStartArmed(false);
-      void start();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [
-    activePresence.faceDetected,
-    activePresence.facePresenceDurationMs,
-    activePresence.isReady,
-    autoStartArmed,
-    connected,
-    connecting,
-    start,
-  ]);
-
-  useEffect(() => {
-    if (
-      !connected ||
-      !activePresence.isReady ||
-      activePresence.faceDetected ||
-      activePresence.lastFaceSeenAt === null
-    )
-      return;
-    const remaining = Math.max(
-      0,
-      FACE_DEPARTURE_TIMEOUT_MS - (Date.now() - activePresence.lastFaceSeenAt),
-    );
-    const timer = window.setTimeout(() => {
-      if (
-        shouldAutoEnd({
-          connected,
-          faceDetected: activePresence.faceDetected,
-          lastFaceSeenAt: activePresence.lastFaceSeenAt,
-          now: Date.now(),
-        })
-      )
-        void end();
-    }, remaining + 25);
-    return () => window.clearTimeout(timer);
-  }, [
-    activePresence.faceDetected,
-    activePresence.isReady,
-    activePresence.lastFaceSeenAt,
-    connected,
-    end,
-  ]);
-
-  const countdownSeconds =
-    Math.ceil(faceStartCountdown(activePresence.facePresenceDurationMs) / 100) /
-    10;
   return (
     <main
-      className={`avatar-kiosk-stage ${previewRole ? "public-preview-stage" : ""}`}
-      data-camera-ready={frontCameraReady}
-      data-vision-ready={activePresence.isReady}
-      data-presence-source={remotePresence ? "rear" : "front-fallback"}
-      data-face-detected={activePresence.faceDetected}
+      className={`avatar-kiosk-stage teacher-stage ${previewRole ? "public-preview-stage" : ""} ${board.open ? "has-blackboard" : ""}`}
       data-conversation-status={
         tavusFullPipeline
           ? tavusJoined
@@ -604,36 +512,16 @@ function KioskSession({
           ) : (
             <button
               onClick={() => {
-                setCameraEnabled(false);
                 void end();
               }}
             >
               End conversation
             </button>
           )}
-          <button onClick={() => setCameraEnabled((v) => !v)}>
-            {cameraEnabled
-              ? "Disable camera presence"
-              : "Enable camera presence"}
-          </button>
+          <button onClick={board.show}>Open blackboard</button>
         </div>
       </div>
-      <video
-        ref={frontCameraVideoRef}
-        autoPlay
-        playsInline
-        muted
-        className="avatar-kiosk-camera"
-        aria-hidden="true"
-      />
-      <video
-        ref={localVisionVideoRef}
-        autoPlay
-        playsInline
-        muted
-        className="avatar-kiosk-detector"
-        aria-hidden="true"
-      />
+      {board.open && <TeachingBoard page={board.page} busy={board.busy} onClose={()=>{onMediaPlaying(false);closeBoard()}} onSearch={(q,k)=>{onMediaPlaying(false);board.search(q,k)}} onMediaPlaying={onMediaPlaying}/>}
       <div className="avatar-kiosk-vignette" aria-hidden="true" />
 
       {scenicCutout && (
@@ -672,7 +560,7 @@ function KioskSession({
             visible={
               ((connecting || starting) && !visualConnected) || calibrationOpen
             }
-            reactive={activePresence.faceDetected}
+            reactive={agentSpeaking}
           />
           <ChromaKeyVideo
             ref={agentVideoRef}
@@ -705,46 +593,12 @@ function KioskSession({
         />
       )}
 
-      {cameraEnabled && (
-        <div
-          className="avatar-kiosk-status-stack"
-          role="status"
-          aria-live="polite"
-        >
-          <div
-            className={`avatar-kiosk-status ${activePresence.faceDetected ? "is-present" : ""}`}
-          >
-            <span />
-            {!activePresence.isReady
-              ? (activePresence.error ?? "Loading vision…")
-              : activePresence.faceDetected
-                ? `Face detected${activePresence.faceCount > 1 ? ` (${activePresence.faceCount})` : ""}`
-                : "No face detected"}
-          </div>
-          {!connected &&
-            !connecting &&
-            activePresence.isReady &&
-            !activePresence.faceDetected && (
-              <div className="avatar-kiosk-prompt">
-                Step in front of camera to start
-              </div>
-            )}
-          {!connected &&
-            !connecting &&
-            activePresence.faceDetected &&
-            activePresence.facePresenceDurationMs < 1_500 && (
-              <div className="avatar-kiosk-countdown">
-                Starting in {countdownSeconds.toFixed(1)}s…
-              </div>
-            )}
-        </div>
-      )}
-      {(sessionError || audioBlocked || frontCameraError) && (
+      {(sessionError || audioBlocked) && (
         <div className="avatar-kiosk-camera-error">
           {sessionError ||
             (audioBlocked
               ? "Tap the screen once to enable live sound."
-              : `Front camera: ${frontCameraError}`)}
+              : "")}
         </div>
       )}
     </main>

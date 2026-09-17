@@ -1,3 +1,4 @@
+import {BOARD_GUIDANCE} from "./blackboard/protocol";
 import {LANGUAGE_CONTINUITY,teachingLanguages} from "./platform/language-policy";
 type FacePayloadInput = {
   name: string;
@@ -41,7 +42,8 @@ Output only the words that should be spoken aloud. Never output or narrate stage
 
 export function withSpokenOutputGuardrail(systemPrompt: string) {
   const spoken = systemPrompt.includes("SPOKEN OUTPUT RULES") ? systemPrompt : `${systemPrompt.trim()}${SPOKEN_OUTPUT_GUARDRAIL}`;
-  return spoken.includes(LANGUAGE_CONTINUITY) ? spoken : `${spoken}\n\n${LANGUAGE_CONTINUITY}`;
+  const language=spoken.includes(LANGUAGE_CONTINUITY) ? spoken : `${spoken}\n\n${LANGUAGE_CONTINUITY}`;
+  return language.includes(BOARD_GUIDANCE) ? language : `${language}\n\n${BOARD_GUIDANCE}`;
 }
 
 export function buildFacePayload(input: FacePayloadInput) {

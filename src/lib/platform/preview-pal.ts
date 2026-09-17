@@ -1,3 +1,4 @@
+import {attachBlackboard} from "@/lib/blackboard/provider";
 import 'server-only';
 import {randomUUID} from 'node:crypto';
 import {rootRef} from './store';
@@ -20,7 +21,7 @@ export async function ensurePreviewPal(config:{faceId:string;palId?:string;name:
     if(await exists(current?.palId))return current.palId as string;
     const payload=buildFullPalPayload({name:`${config.name} · Public preview`,faceId:config.faceId,voiceId:config.voiceId,elevenLabsApiKey:process.env.ELEVENLABS_API_KEY,systemPrompt:TEACHER_PROMPT+'\nPUBLIC PREVIEW: No school records or persistent account memory are available. Use the selected conversational role. Never claim access to private records.',language:'hi'});
     const pal=await tavusRequest<{pal_id:string}>('pals',{...payload,languages:['hi','en'],disclosure_type:'off'});
-    try {await rootRef('publicPreview').update({palId:pal.pal_id});}
+    try {await attachBlackboard(pal.pal_id);await rootRef('publicPreview').update({palId:pal.pal_id});}
     catch(e) {await tavusRequest(`pals/${pal.pal_id}`,undefined,'DELETE').catch(()=>{});throw e;}
     return pal.pal_id;
   } finally {await lock.transaction(v=>v?.token===token?null:v);}

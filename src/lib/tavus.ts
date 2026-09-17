@@ -1,3 +1,4 @@
+import {attachBlackboard} from "./blackboard/provider";
 import {teachingLanguages} from "./platform/language-policy";
 import "server-only";
 
@@ -91,7 +92,7 @@ export async function createFullPal(input: {
   llmModel?: string;
   documentIds?: string[];
 }) {
-  return tavusFetch<{ pal_id: string }>("/v2/pals", {
+  const pal=await tavusFetch<{ pal_id: string }>("/v2/pals", {
     method: "POST",
     body: JSON.stringify(
       buildFullPalPayload({
@@ -100,6 +101,8 @@ export async function createFullPal(input: {
       }),
     ),
   });
+  try {await attachBlackboard(pal.pal_id)} catch(e) {await deletePal(pal.pal_id).catch(()=>{});throw e}
+  return pal;
 }
 
 export async function updateFullPal(input: {

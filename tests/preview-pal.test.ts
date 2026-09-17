@@ -1,5 +1,6 @@
 import {beforeEach,describe,it,expect,vi} from 'vitest';
 vi.mock('server-only',()=>({}));
+vi.mock('@/lib/blackboard/provider',()=>({attachBlackboard:vi.fn()}));
 const mocks=vi.hoisted(()=>({api:vi.fn(),palId:'stale',busy:false,created:0}));
 vi.mock('@/lib/platform/tavus-client',()=>({tavusRequest:mocks.api}));
 vi.mock('@/lib/platform/store',()=>({rootRef:(path:string)=>({
