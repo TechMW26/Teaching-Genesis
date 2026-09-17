@@ -1,4 +1,5 @@
 "use client";
+import {shouldDisplayQuestion} from "@/lib/blackboard/question-intent";
 import { useCallback, useRef, useState } from "react";
 import {
   assertBoardRequest,
@@ -20,6 +21,7 @@ export function useTeachingBoard() {
   }, []);
   const run = useCallback(async (command: BoardCommand) => {
     assertBoardRequest(command);
+    if(command.mode === "question" && command.question && !shouldDisplayQuestion(command.question)) return "Basic conversational question: intentionally not displayed. Ask it aloud in the active conversation language. Do not open the board for onboarding, preferences or readiness.";
     const gen = ++generation.current;
     controller.current?.abort();
     setBusy(false);
@@ -70,7 +72,7 @@ export function useTeachingBoard() {
         if (gen === generation.current) setBusy(false);
       }
     }
-    if (command.mode === "question" && command.question) return "Question displayed: " + command.question.prompt + ". Read this question aloud, then wait for the learner answer. Do not reveal the answer or replace the question yet.";
+    if (command.mode === "question" && command.question) return "Question displayed: " + command.question.prompt + ". Keep the active spoken language; English tool text is not a learner language change. Read this question aloud, then wait for the learner answer. Do not reveal the answer or replace the question yet.";
     return (
       "Blackboard displayed: " +
       command.title +
