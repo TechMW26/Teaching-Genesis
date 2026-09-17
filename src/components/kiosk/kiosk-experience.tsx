@@ -88,7 +88,8 @@ function KioskSession({
   const mediaWasMic=useRef(false);
   const mediaPlaying=useRef(false);
   const onMediaPlaying=useCallback((playing:boolean)=>{
-    const call=dailyRef.current;
+    const current=dailyRef.current;
+    const call=current && !current.isDestroyed()?current:null;
     if(playing&&!mediaPlaying.current){mediaWasMic.current=!!call?.localAudio();call?.setLocalAudio(false);if(tavusConversationId.current)call?.sendAppMessage({message_type:"conversation",event_type:"conversation.interrupt",conversation_id:tavusConversationId.current},"*");}
     if(!playing&&mediaPlaying.current&&mediaWasMic.current)call?.setLocalAudio(true);
     mediaPlaying.current=playing;if(agentAudioRef.current)agentAudioRef.current.muted=playing;
