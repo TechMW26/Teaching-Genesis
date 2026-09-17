@@ -1,25 +1,235 @@
-'use client';
+"use client";
 /* eslint-disable @next/next/no-img-element */
-import {useState} from 'react';
-import katex from 'katex';
-import 'katex/dist/katex.min.css';
-import type {BoardPage} from '@/lib/blackboard/protocol';
-export function TeachingBoard({page,busy,onClose,onSearch,onMediaPlaying}:{page:BoardPage|null;busy:boolean;onClose:()=>void;onSearch:(query:string,kind:'image'|'video')=>void;onMediaPlaying:(playing:boolean)=>void}) {
- const [query,setQuery]=useState(''),[kind,setKind]=useState<'image'|'video'>('image'),[selected,setSelected]=useState(''),[mediaError,setMediaError]=useState('');
- const media=page?.media?.find(item=>item.url===selected) || page?.media?.[0];
- return <section className="teaching-board" aria-label="Digital blackboard">
-  <header><div><small>GURUJI CLASSROOM</small><h2>{page?.title || 'Digital blackboard'}</h2></div><button onClick={onClose} aria-label="Close blackboard">×</button></header>
-  <div className="board-content" aria-live="polite">
-   {busy?<p role="status">Finding learning media…</p>:null}
-   {page?.error?<p role="alert">{page.error}</p>:null}
-   {!page?<p>Ask Ananya to explain with an equation, draw a diagram, or show a video.</p>:null}
-   {page?.text && <p className="board-notes">{page.text}</p>}
-   {page?.equations.map((equation,i)=><div className="board-equation" key={i} dangerouslySetInnerHTML={{__html:katex.renderToString(equation,{displayMode:true,throwOnError:false,trust:false,strict:'ignore',maxExpand:100,output:'htmlAndMathml'})}}/>)}
-   {!!page?.nodes.length && <><svg viewBox="0 0 1000 600" role="img" aria-label={page.title+' labelled diagram'} className="board-diagram"><defs><marker id="board-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#d5eab3"/></marker></defs>{page.edges.map((e,i)=>{const a=page.nodes.find(n=>n.id===e.from),b=page.nodes.find(n=>n.id===e.to);if(!a||!b)return null;return <g key={i}><line x1={a.x*10} y1={a.y*6} x2={b.x*10} y2={b.y*6} stroke="#a7c79f" strokeWidth="3" markerEnd="url(#board-arrow)"/><text x={(a.x+b.x)*5} y={(a.y+b.y)*3-12} textAnchor="middle" fill="#fff" fontSize="16">{e.label}</text></g>})}{page.nodes.map(n=><g key={n.id}><rect x={n.x*10-75} y={n.y*6-25} width="150" height="50" rx="15" fill="#244734" stroke="#c9e5b5"/><text x={n.x*10} y={n.y*6+6} textAnchor="middle" fill="#fff" fontSize="17">{n.label.length>20?n.label.slice(0,19)+'…':n.label}</text></g>)}</svg><ul className="board-labels">{page.nodes.map(n=><li key={n.id}>{n.label}</li>)}</ul></>}
-   {media && <figure key={media.url}>{media.kind==='image'?<img src={media.url} alt={media.title} onError={()=>setMediaError('This image could not load. Try another result.')}/>:<video src={media.url} autoPlay controls playsInline preload="metadata" onPlay={()=>onMediaPlaying(true)} onPause={()=>onMediaPlaying(false)} onEnded={()=>onMediaPlaying(false)} onError={()=>{onMediaPlaying(false);setMediaError('This video cannot play in this browser. Try another result or open its source.')}}/>}<figcaption><a href={media.source} target="_blank" rel="noreferrer">{media.title} ↗</a><span>{media.credit}</span></figcaption></figure>}
-   {mediaError && <p role="alert">{mediaError}</p>}
-   {(page?.media?.length||0)>1 && <div className="board-results">{page?.media?.map(m=><button key={m.url} onClick={()=>{setSelected(m.url);setMediaError('');onMediaPlaying(false)}} aria-pressed={media===m}>{m.title}</button>)}</div>}
-  </div>
-  <form onSubmit={e=>{e.preventDefault();setSelected('');setMediaError('');onSearch(query,kind)}}><input aria-label="Search learning media" placeholder="Find a diagram or educational video" value={query} maxLength={140} minLength={2} required onChange={e=>setQuery(e.target.value)}/><select aria-label="Media type" value={kind} onChange={e=>setKind(e.target.value as 'image'|'video')}><option value="image">Diagram / image</option><option value="video">Video</option></select><button disabled={busy}>Find</button></form>
- </section>;
+import { useEffect, useRef, useState } from "react";
+import katex from "katex";
+import "katex/dist/katex.min.css";
+import type { BoardPage } from "@/lib/blackboard/protocol";
+import { BoardAnnotations } from "./board-annotations";
+
+function Diagram({ page }: { page: BoardPage }) {
+  const [png, setPng] = useState("");
+  useEffect(() => {
+    let stopped = false;
+    void Promise.resolve().then(() => {
+      const c = document.createElement("canvas");
+      c.width = 1200;
+      c.height = 650;
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+      const point = (id: string) => {
+        const n = page.nodes.find((n) => n.id === id);
+        return n ? { x: 80 + n.x * 10.4, y: 70 + n.y * 5.1 } : null;
+      };
+      const label = (text: string, x: number, y: number, width: number) => {
+        const words = text.split(/\s+/),
+          lines: string[] = [];
+        let line = "";
+        for (const word of words) {
+          for (const part of word.match(/.{1,17}/g) || []) {
+            const next = line ? line + " " + part : part;
+            if (ctx.measureText(next).width > width && line) {
+              lines.push(line);
+              line = part;
+            } else line = next;
+          }
+        }
+        if (line) lines.push(line);
+        lines.forEach((l, i) =>
+          ctx.fillText(l, x, y + (i - (lines.length - 1) / 2) * 23),
+        );
+      };
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "21px Georgia";
+      ctx.strokeStyle = "#d5e8c0";
+      ctx.fillStyle = "#fff8dd";
+      ctx.lineWidth = 3;
+      for (const e of page.edges) {
+        const a = point(e.from),
+          b = point(e.to);
+        if (!a || !b) continue;
+        const angle = Math.atan2(b.y - a.y, b.x - a.x),
+          ex = b.x - Math.cos(angle) * 88,
+          ey = b.y - Math.sin(angle) * 48;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(
+          ex - 13 * Math.cos(angle - 0.4),
+          ey - 13 * Math.sin(angle - 0.4),
+        );
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(
+          ex - 13 * Math.cos(angle + 0.4),
+          ey - 13 * Math.sin(angle + 0.4),
+        );
+        ctx.stroke();
+        label(e.label, (a.x + b.x) / 2, (a.y + b.y) / 2 - 25, 190);
+      }
+      for (const n of page.nodes) {
+        const p = point(n.id)!;
+        ctx.clearRect(p.x - 88, p.y - 55, 176, 110);
+        ctx.beginPath();
+        ctx.roundRect(p.x - 88, p.y - 55, 176, 110, 20);
+        ctx.stroke();
+        label(n.label, p.x, p.y, 164);
+      }
+      if (!stopped) setPng(c.toDataURL("image/png"));
+    });
+    return () => {
+      stopped = true;
+    };
+  }, [page]);
+  return png ? (
+    <img
+      className="chalk-diagram"
+      src={png}
+      alt={
+        page.title +
+        " labelled diagram: " +
+        page.nodes.map((n) => n.label).join(", ")
+      }
+    />
+  ) : (
+    <span className="sr-only">{page.nodes.map((n) => n.label).join(", ")}</span>
+  );
+}
+function PngImage({ url, title }: { url: string; title: string }) {
+  const [png, setPng] = useState("");
+  useEffect(() => {
+    let stopped = false;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      try {
+        const c = document.createElement("canvas");
+        const ratio = Math.min(1, 1600 / image.width);
+        c.width = image.width * ratio;
+        c.height = image.height * ratio;
+        c.getContext("2d")?.drawImage(image, 0, 0, c.width, c.height);
+        if (!stopped) setPng(c.toDataURL("image/png"));
+      } catch {}
+    };
+    image.src = url;
+    return () => {
+      stopped = true;
+      image.onload = null;
+    };
+  }, [url]);
+  return png ? <img className="chalk-diagram" src={png} alt={title} /> : null;
+}
+export function TeachingBoard({
+  page,
+  busy,
+  onClose,
+  onMediaPlaying,
+}: {
+  page: BoardPage | null;
+  busy: boolean;
+  onClose: () => void;
+  onMediaPlaying: (playing: boolean) => void;
+}) {
+  const [held, setHeld] = useState<{ page: BoardPage | null } | null>(null);
+  const shown = held ? held.page : page;
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const viewport = useRef<HTMLDivElement>(null),
+    content = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0);
+  useEffect(() => {
+    const v = viewport.current,
+      c = content.current;
+    if (!v || !c) return;
+    const fit = () =>
+      setScale(
+        Math.min(
+          v.clientWidth / Math.max(1000, c.scrollWidth),
+          v.clientHeight / Math.max(1, c.scrollHeight),
+          1,
+        ),
+      );
+    const observer = new ResizeObserver(fit);
+    observer.observe(v);
+    observer.observe(c);
+    fit();
+    return () => observer.disconnect();
+  }, []);
+  const media = shown?.media?.[0];
+  return (
+    <section className="teaching-board" aria-label="Digital blackboard">
+      <div className="sr-only" role="status">
+        {busy ? "Preparing teaching visuals" : shown?.error || ""}
+      </div>
+      <div className="chalk-viewport" ref={viewport}>
+        <div
+          className="chalk-content"
+          ref={content}
+          style={{ transform: `scale(${scale})` }}
+        >
+          {shown?.title && shown.title !== "Blackboard" && (
+            <h2>{shown.title}</h2>
+          )}
+          {shown?.text && <p className="chalk-notes">{shown.text}</p>}
+          {shown?.equations.map((equation, i) => (
+            <div
+              key={i}
+              className="chalk-equation"
+              dangerouslySetInnerHTML={{
+                __html: katex.renderToString(equation, {
+                  displayMode: true,
+                  throwOnError: false,
+                  trust: false,
+                  strict: "ignore",
+                  maxExpand: 100,
+                  output: "htmlAndMathml",
+                }),
+              }}
+            />
+          ))}
+          {!!shown?.nodes.length && <Diagram page={shown} />}
+          {media && (
+            <figure>
+              {media.kind === "image" ? (
+                <PngImage key={media.url} url={media.url} title={media.title} />
+              ) : (
+                <video
+                  ref={videoRef}
+                  src={media.url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  onPlay={() => onMediaPlaying(true)}
+                  onPause={() => onMediaPlaying(false)}
+                  onEnded={() => onMediaPlaying(false)}
+                  onError={() => onMediaPlaying(false)}
+                />
+              )}
+              <figcaption>
+                <a href={media.source} target="_blank" rel="noreferrer">
+                  Source · {media.credit}
+                </a>
+              </figcaption>
+            </figure>
+          )}
+        </div>
+      </div>
+      <BoardAnnotations
+        onHold={() => {
+          videoRef.current?.pause();
+          setHeld((current) => current || { page });
+          onMediaPlaying(false);
+        }}
+        onResume={() => setHeld(null)}
+      />
+      <button
+        className="board-dismiss"
+        aria-label="Close blackboard"
+        onClick={onClose}
+      >
+        ×
+      </button>
+    </section>
+  );
 }

@@ -14,7 +14,7 @@ async function api(path,body,method=body?'POST':'GET') {
 }
 (async()=>{
  const schema=z.toJSONSchema(boardCommand,{io:'input'});delete schema.$schema;
- const tool={name:'show_blackboard',description:'Display teaching notes, LaTeX equations, a labelled schematic, or search for educational diagrams/videos on the classroom blackboard. Use proactively when explaining and whenever asked. Use mode clear to close it. Keep content short and in the speaker language.',origin:'llm',on_call:'silent',on_resolve:'generate_response',delivery:{app_message:true},parameters:schema};
+ const tool={name:'show_blackboard',description:'Automatically render concise chalk teaching notes, equations and PNG diagrams directly on the background. Videos only on explicit user request with userRequestedVideo=true; never use video proactively. Keep content short and in the speaker language.',origin:'llm',on_call:'silent',on_resolve:'generate_response',delivery:{app_message:true},parameters:schema};
  let id=(await root.child('blackboardToolId').get()).val();
  if(!id){const created=await api('tools',tool);id=created.tool_id;await root.child('blackboardToolId').set(id)}
  else await api('tools/'+id,tool,'PATCH');
@@ -24,11 +24,11 @@ async function api(path,body,method=body?'POST':'GET') {
  for(const palId of new Set([config.palId,teacher.visual.palId].filter(Boolean))) {
   await api('pals/'+palId+'/tools',{tool_ids:[id]});
   const pal=await api('pals/'+palId);
-  if(!pal.system_prompt.includes(BOARD_GUIDANCE))await api('pals/'+palId,[{op:'add',path:'/system_prompt',value:pal.system_prompt+'\n\n'+BOARD_GUIDANCE}],'PATCH');
+  if(!pal.system_prompt.includes(BOARD_GUIDANCE))await api('pals/'+palId,[{op:'add',path:'/system_prompt',value:pal.system_prompt.replace(/DIGITAL BLACKBOARD[\s\S]*$/,'').trim()+'\n\n'+BOARD_GUIDANCE}],'PATCH');
   const attached=await api('pals/'+palId+'/tools');
   if(!attached.data?.some(t=>t.tool_id===id))throw Error('Tool attachment not verified');
   console.log('Blackboard tool attached and verified');
  }
  const prompt=teacher.elevenLabs.systemPrompt;
- if(!prompt.includes(BOARD_GUIDANCE))await ref.child('elevenLabs/systemPrompt').set(prompt+'\n\n'+BOARD_GUIDANCE);
+ if(!prompt.includes(BOARD_GUIDANCE))await ref.child('elevenLabs/systemPrompt').set(prompt.replace(/DIGITAL BLACKBOARD[\s\S]*$/,'').trim()+'\n\n'+BOARD_GUIDANCE);
 })().then(()=>process.exit(0)).catch(e=>{console.error(e.message);process.exit(1)});

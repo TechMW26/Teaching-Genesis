@@ -1,28 +1,81 @@
-'use client';
-import {useCallback,useRef,useState} from 'react';
-import {boardCommand,type BoardCommand,type BoardPage} from '@/lib/blackboard/protocol';
+"use client";
+import { useCallback, useRef, useState } from "react";
+import {
+  assertBoardRequest,
+  type BoardCommand,
+  type BoardPage,
+} from "@/lib/blackboard/protocol";
 export function useTeachingBoard() {
- const [open,setOpen]=useState(false),[page,setPage]=useState<BoardPage|null>(null),[busy,setBusy]=useState(false);
- const generation=useRef(0),controller=useRef<AbortController|null>(null);
- const close=useCallback(()=>{generation.current++;controller.current?.abort();setOpen(false);setPage(null);setBusy(false)},[]);
- const run=useCallback(async(command:BoardCommand)=>{
-  const gen=++generation.current;controller.current?.abort();setBusy(false);
-  if(command.mode==='clear'){setPage(null);setOpen(false);return 'Blackboard cleared.'}
-  setOpen(true);setPage(command);
-  if(command.mode==='image'||command.mode==='video') {
-   if(!command.query.trim()){setPage({...command,error:'A search topic is required'});throw Error('A search topic is required')}
-   const abort=new AbortController();controller.current=abort;setBusy(true);
-   try {
-    const r=await fetch('/api/blackboard/media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:command.query,kind:command.mode}),signal:abort.signal});
-    const data=await r.json();if(!r.ok)throw Error(data.error || 'Media search failed');
-    if(gen!==generation.current)return 'Superseded by a newer board update.';
-    if(!data.items?.length)throw Error('No matching playable media found. Try a more specific topic or ask for a drawn diagram.');
-    setPage({...command,media:data.items});return 'Displayed media candidates: '+data.items.map((m:{title:string})=>m.title).join('; ')+'. Video has playback controls; do not speak over playback.';
-   }catch(e){if(gen===generation.current)setPage({...command,error:e instanceof Error?e.message:'Media unavailable'});throw e}
-   finally{if(gen===generation.current)setBusy(false)}
-  }
-  return 'Blackboard displayed: '+command.title+'. '+command.text.slice(0,200);
- },[]);
- const search=useCallback((query:string,kind:'image'|'video')=>{void run(boardCommand.parse({mode:kind,title:query.slice(0,100),query})).catch(()=>{})},[run]);
- return {open,page,busy,run,search,close,show:()=>setOpen(true)};
+  const [open, setOpen] = useState(false),
+    [page, setPage] = useState<BoardPage | null>(null),
+    [busy, setBusy] = useState(false);
+  const generation = useRef(0),
+    controller = useRef<AbortController | null>(null);
+  const close = useCallback(() => {
+    generation.current++;
+    controller.current?.abort();
+    setOpen(false);
+    setPage(null);
+    setBusy(false);
+  }, []);
+  const run = useCallback(async (command: BoardCommand) => {
+    assertBoardRequest(command);
+    const gen = ++generation.current;
+    controller.current?.abort();
+    setBusy(false);
+    if (command.mode === "clear") {
+      setPage(null);
+      setOpen(false);
+      return "Blackboard cleared.";
+    }
+    setOpen(true);
+    setPage(command);
+    if (command.mode === "image" || command.mode === "video") {
+      if (!command.query.trim()) {
+        setPage({ ...command, error: "A search topic is required" });
+        throw Error("A search topic is required");
+      }
+      const abort = new AbortController();
+      controller.current = abort;
+      setBusy(true);
+      try {
+        const r = await fetch("/api/blackboard/media", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: command.query, kind: command.mode }),
+          signal: abort.signal,
+        });
+        const data = await r.json();
+        if (!r.ok) throw Error(data.error || "Media search failed");
+        if (gen !== generation.current)
+          return "Superseded by a newer board update.";
+        if (!data.items?.length)
+          throw Error(
+            "No matching playable media found. Try a more specific topic or ask for a drawn diagram.",
+          );
+        setPage({ ...command, media: data.items });
+        return (
+          "Displayed media candidates: " +
+          data.items.map((m: { title: string }) => m.title).join("; ") +
+          ". Video has playback controls; do not speak over playback."
+        );
+      } catch (e) {
+        if (gen === generation.current)
+          setPage({
+            ...command,
+            error: e instanceof Error ? e.message : "Media unavailable",
+          });
+        throw e;
+      } finally {
+        if (gen === generation.current) setBusy(false);
+      }
+    }
+    return (
+      "Blackboard displayed: " +
+      command.title +
+      ". " +
+      command.text.slice(0, 200)
+    );
+  }, []);
+  return { open, page, busy, run, close, show: () => setOpen(true) };
 }

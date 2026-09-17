@@ -519,10 +519,10 @@ function KioskSession({
               End conversation
             </button>
           )}
-          <button onClick={board.show}>Open blackboard</button>
+          <button onClick={board.show}>Annotate</button>
         </div>
       </div>
-      {board.open && <TeachingBoard page={board.page} busy={board.busy} onClose={()=>{onMediaPlaying(false);closeBoard()}} onSearch={(q,k)=>{onMediaPlaying(false);board.search(q,k)}} onMediaPlaying={onMediaPlaying}/>}
+      {board.open && <TeachingBoard page={board.page} busy={board.busy} onClose={()=>{onMediaPlaying(false);closeBoard()}} onMediaPlaying={onMediaPlaying}/>}
       <div className="avatar-kiosk-vignette" aria-hidden="true" />
 
       {scenicCutout && (
