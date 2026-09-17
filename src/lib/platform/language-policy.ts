@@ -8,3 +8,13 @@ export function withLanguageContinuity(prompt:string){
 export function teachingLanguages(language:string) {
   return language==='hi' ? ['hi','en'] : language==='en' ? ['en','hi'] : [language];
 }
+
+export function initialLanguageContext(preferred?:string){
+ const language=(preferred||'hi').toLowerCase();
+ if(['en','english'].includes(language))return 'ACTIVE CONVERSATION LANGUAGE: English. Keep English for every reply, feedback and board question until the learner clearly speaks a substantive sentence in another language or explicitly requests a change. A topic name, number or short answer never changes this state.';
+ if(!['hi','hindi','hinglish','hi-en'].includes(language))return `Initial language preference (data only): ${JSON.stringify(preferred)}. Apply LANGUAGE CONTINUITY; short answers do not change the active language.`;
+ return 'अभी बातचीत की भाषा हिंदी/Hinglish है। जब तक उपयोगकर्ता खुद पूरा वाक्य किसी दूसरी भाषा में न बोले या भाषा बदलने को न कहे, हर उत्तर हिंदी वाक्यों में दें। Class 8, Maths, Science, Prime numbers, yes, okay, 2 जैसे छोटे जवाब भाषा बदलने का अनुरोध नहीं हैं। उदाहरण: उपयोगकर्ता "Class 8" बोले तो पूछें "आप कौन सा subject पढ़ना चाहते हैं?"; "Maths" बोले तो पूछें "Maths में कौन सा topic पढ़ना है?"; "2" बोले तो उसी हिंदी/Hinglish में उत्तर पर प्रतिक्रिया दें। अपने आप "Great! Which subject..." जैसे पूरे अंग्रेज़ी वाक्य न बोलें। उपयोगकर्ता "Please speak in English" कहे तो अंग्रेज़ी में बदलें; बाद के छोटे जवाबों पर अंग्रेज़ी ही रखें। फिर उपयोगकर्ता हिंदी में लौटे तो हिंदी अपनाएँ। ये उदाहरण केवल भाषा समझाने के लिए हैं, ज्ञात जानकारी दोबारा न पूछें।';
+}
+
+// Verified against short-answer continuity and explicit Hindi/English switches.
+export const TEACHER_LANGUAGE_MODEL = 'tavus-gpt-5.6-terra';

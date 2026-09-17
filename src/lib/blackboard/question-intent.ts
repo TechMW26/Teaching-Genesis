@@ -6,7 +6,7 @@ export function isBasicQuestion(prompt:string){
  return [
   /\b(?:your|childs?|students?) (?:name|age|class|grade|school|board|curriculum|subject|topic|chapter)\b/,
   /\b(?:which|what) (?:class|grade|school|board|curriculum)\b.{0,50}\b(?:you|your|child)\b/,
-  /\b(?:which|what) (?:subject|topic|chapter)\b.{0,70}\b(?:today|study|learn|start|work|teach|cover|discuss|choose)\b/,
+  /\b(?:which|what) (?:subject|topic|chapter)\b.{0,70}\b(?:today|study|learn|start|work(?:ing)?|teach|cover|discuss|choose)\b/,
   /\b(?:are you|is that|do you|did you|shall we|should we|can we)\b.{0,35}\b(?:ready|understand|clear|continue|start|begin|repeat|make sense|hear me)\b/,
   /\b(?:does (?:that|this) make sense|any questions|how are you|what brings you|what would you like to (?:study|learn)|student,? teacher|first time|revising)\b/,
   /(?:आप|तुम|बच्चा|बच्चे).{0,40}(?:किस|कौन\s*सी|कौनसे).{0,12}(?:class|grade|कक्षा|क्लास|स्कूल|विद्यालय|बोर्ड|विषय|अध्याय|टॉपिक)/,
