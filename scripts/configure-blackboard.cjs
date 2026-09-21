@@ -6,7 +6,8 @@ const m=new Module(process.cwd()+'/src/lib/blackboard/protocol.ts');m.paths=modu
 const {boardCommand,BOARD_GUIDANCE}=m.exports;
 const languageModule=new Module(process.cwd()+'/src/lib/platform/language-policy.ts');languageModule.paths=module.paths;languageModule._compile(ts.transpileModule(fs.readFileSync('src/lib/platform/language-policy.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,languageModule.id);
 const {withLanguageContinuity}=languageModule.exports;
-const updatedPrompt=prompt=>withLanguageContinuity(prompt.replace(/DIGITAL BLACKBOARD[\s\S]*$/,'').trim())+'\n\n'+BOARD_GUIDANCE;
+const teacherModule=new Module(process.cwd()+'/src/lib/platform/teacher-prompt.ts');teacherModule.paths=module.paths;teacherModule._compile(ts.transpileModule(fs.readFileSync('src/lib/platform/teacher-prompt.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,teacherModule.id);
+const updatedPrompt=prompt=>withLanguageContinuity(prompt.replace(/^# ROLE[\s\S]*?Be a teacher first, not just an answer generator\.\s*/,teacherModule.exports.TEACHER_PROMPT+'\n\n').replace(/DIGITAL BLACKBOARD[\s\S]*$/,'').trim())+'\n\n'+BOARD_GUIDANCE;
 const {z}=require('zod');
 const {initializeApp,cert}=require('firebase-admin/app'),{getDatabase}=require('firebase-admin/database');
 initializeApp({credential:cert(JSON.parse(Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_BASE64,'base64').toString())),databaseURL:process.env.FIREBASE_DATABASE_URL});
@@ -17,7 +18,8 @@ async function api(path,body,method=body?'POST':'GET') {
 }
 (async()=>{
  const schema=z.toJSONSchema(boardCommand,{io:'input'});delete schema.$schema;
- const tool={name:'show_blackboard',description:'REQUIRED before academic learning/practice questions and teaching explanations or worked problems. NEVER call for basic conversation: name, role, class, grade, topic selection, readiness, understood/continue or greetings. Easy academic exercises still use the board, even when the learner does not ask for visuals. Render concise chalk teaching notes, equations and PNG diagrams directly on the background. Never offer to show the board: call this tool automatically. Videos only on explicit user request with userRequestedVideo=true; never use video proactively. Keep content short and in the speaker language.',origin:'llm',on_call:'silent',on_resolve:'generate_response',delivery:{app_message:true},parameters:schema};
+ const tool={name:'show_blackboard',description:'Display one visual for the current teaching step, then explain it aloud after the result. Supports chalk notes, equations, geometric SVG shapes, labelled flowcharts, images and academic questions. Do not redraw instead of speaking. Basic greetings, class/name/subject selection and readiness checks are spoken only. Use question mode for actual learning exercises. Videos only when explicitly requested with userRequestedVideo=true. Keep content concise and in the established learner language.',origin:'llm',on_call:'silent',on_resolve:'generate_response',delivery:{app_message:true},parameters:schema};
+ if(JSON.stringify(schema).length+tool.description.length>10000)throw Error('Tool schema exceeds provider limit');
  let id=(await root.child('blackboardToolId').get()).val();
  if(!id){const created=await api('tools',tool);id=created.tool_id;await root.child('blackboardToolId').set(id)}
  else await api('tools/'+id,tool,'PATCH');

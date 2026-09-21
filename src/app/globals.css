@@ -1051,3 +1051,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .question-options button{display:flex;align-items:center;gap:.5em}.question-options button .chalk-write{flex:1}
 .question-kind,.question-instruction{font-family:'Guruji Hindi Chalk',cursive}
 @media(prefers-reduced-motion:reduce){.chalk-write{clip-path:none!important}}
+
+.chalk-shapes{animation:chalk-diagram-reveal 1.1s ease-out both}
+@keyframes chalk-diagram-reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media(prefers-reduced-motion:reduce){.chalk-shapes{animation:none}}

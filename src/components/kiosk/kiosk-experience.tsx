@@ -7,6 +7,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import {createSpokenQuestionMirror} from "@/lib/blackboard/spoken-question";
 import {useTeachingBoard} from "@/hooks/use-teaching-board";
+import {boardToolResult} from "@/lib/blackboard/tool-result";
 import {BoardCommandError,parseBoardEvent} from "@/lib/blackboard/protocol";
 const TeachingBoard=dynamic(()=>import("./teaching-board").then(m=>m.TeachingBoard),{ssr:false});
 import DailyIframe, { type DailyCall } from "@daily-co/daily-js";
@@ -251,7 +252,7 @@ function KioskSession({
       if(spokenQuestion)boardQueue=boardQueue.then(async()=>{if(dailyRef.current===call)await runBoard(spokenQuestion)}).catch(()=>{});
       let parsed;
       try {parsed=parseBoardEvent(event.data,session.conversation_id)}catch(error){
-        if(error instanceof BoardCommandError)call.sendAppMessage({message_type:"conversation",event_type:"conversation.tool_result",conversation_id:session.conversation_id,properties:{tool_call_id:error.toolCallId,output:error.message,status:"error"}},event.fromId);
+        if(error instanceof BoardCommandError)call.sendAppMessage(boardToolResult(session.conversation_id,error.toolCallId,error.message,"error"),"*");
         return;
       }
       if(!parsed || handled.has(parsed.id))return;
@@ -259,10 +260,10 @@ function KioskSession({
       const {id,command}=parsed;
       boardQueue=boardQueue.then(async()=>{
         if(dailyRef.current!==call)return;
-        let output:string,status="success";
+        let output:string,status:"success"|"error"="success";
         try{onMediaPlaying(false);output=await runBoard(command)}catch(e){status="error";output=e instanceof Error?e.message:"Board update failed"}
-        if(dailyRef.current===call)call.sendAppMessage({message_type:"conversation",event_type:"conversation.tool_result",conversation_id:session.conversation_id,properties:{tool_call_id:id,output,status}},event.fromId);
-      }).catch(()=>{});
+        if(dailyRef.current===call)call.sendAppMessage(boardToolResult(session.conversation_id,id,output,status),"*");
+      }).catch(()=>{if(dailyRef.current===call)setSessionError("Could not acknowledge the board update. Please retry the lesson step.")});
     });
     const attachRemote = () => {
       const remote = Object.values(call.participants()).find(

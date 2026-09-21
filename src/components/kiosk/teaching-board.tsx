@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import katex from "katex";
 import { chalkDisplayEquation } from "@/lib/blackboard/chalk";
 import {ChalkText} from "./chalk-text";
+import {BoardShapes} from "./board-shapes";
 import {ChalkWrite} from "./chalk-write";
 import "katex/dist/katex.min.css";
 import type { BoardPage } from "@/lib/blackboard/protocol";
@@ -206,7 +207,7 @@ export function TeachingBoard({
               }}
             /></ChalkWrite>
           ))}
-          {!!shown?.nodes.length && <Diagram page={shown} compact={compact} />}
+          {!!shown?.shapes?.length ? <BoardShapes key={JSON.stringify(shown.shapes)} shapes={shown.shapes} title={shown.title}/> : !!shown?.nodes.length && <Diagram page={shown} compact={compact} />}
           {media && (
             <figure>
               {media.kind === "image" ? (

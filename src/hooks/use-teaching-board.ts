@@ -1,4 +1,5 @@
 "use client";
+import {EXPLAIN_BOARD} from "@/lib/blackboard/tool-result";
 import {shouldDisplayQuestion} from "@/lib/blackboard/question-intent";
 import { useCallback, useRef, useState } from "react";
 import {
@@ -40,6 +41,7 @@ export function useTeachingBoard() {
       const abort = new AbortController();
       controller.current = abort;
       setBusy(true);
+      const timeout=setTimeout(()=>abort.abort(),8000);
       try {
         const r = await fetch("/api/blackboard/media", {
           method: "POST",
@@ -59,7 +61,7 @@ export function useTeachingBoard() {
         return (
           "Displayed media candidates: " +
           data.items.map((m: { title: string }) => m.title).join("; ") +
-          ". Video has playback controls; do not speak over playback."
+          (command.mode === "video" ? ". Video is ready for user-initiated playback. Explain what it covers; pause only during actual playback." : ". " + EXPLAIN_BOARD)
         );
       } catch (e) {
         if (gen === generation.current)
@@ -69,16 +71,12 @@ export function useTeachingBoard() {
           });
         throw e;
       } finally {
+        clearTimeout(timeout);
         if (gen === generation.current) setBusy(false);
       }
     }
     if (command.mode === "question" && command.question) return "Question displayed: " + command.question.prompt + ". Keep the active spoken language; English tool text is not a learner language change. Read this question aloud, then wait for the learner answer. Do not reveal the answer or replace the question yet.";
-    return (
-      "Blackboard displayed: " +
-      command.title +
-      ". " +
-      command.text.slice(0, 200)
-    );
+    return EXPLAIN_BOARD;
   }, []);
   return { open, page, busy, run, close, show: () => setOpen(true) };
 }
