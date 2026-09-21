@@ -257,11 +257,11 @@ function KioskSession({
       }
       if(!parsed || handled.has(parsed.id))return;
       if(handled.size>100)handled.clear();handled.add(parsed.id);
-      const {id,command}=parsed;
+      const {id,command,speech}=parsed;
       boardQueue=boardQueue.then(async()=>{
         if(dailyRef.current!==call)return;
         let output:string,status:"success"|"error"="success";
-        try{onMediaPlaying(false);output=await runBoard(command)}catch(e){status="error";output=e instanceof Error?e.message:"Board update failed"}
+        try{onMediaPlaying(false);output=await runBoard(command);if(speech)output=speech}catch(e){status="error";output=e instanceof Error?e.message:"Board update failed"}
         if(dailyRef.current===call)call.sendAppMessage(boardToolResult(session.conversation_id,id,output,status),"*");
       }).catch(()=>{if(dailyRef.current===call)setSessionError("Could not acknowledge the board update. Please retry the lesson step.")});
     });
