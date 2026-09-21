@@ -1,3 +1,4 @@
+import {TEACHER_CONVERSATIONAL_FLOW} from "./platform/response-speed";
 import {attachBlackboard} from "./blackboard/provider";
 import {teachingLanguages} from "./platform/language-policy";
 import "server-only";
@@ -134,6 +135,7 @@ export async function updateFullPal(input: {
       value: buildTtsLayer(input.voiceId, serverEnv.elevenLabsApiKey),
     },
     { op: "add", path: "/layers/stt", value: { stt_engine: sttEngine } },
+    { op: "add", path: "/layers/conversational_flow", value: {...TEACHER_CONVERSATIONAL_FLOW} },
     { op: "add", path: "/document_ids", value: input.documentIds || [] },
   ];
   return tavusFetch<{ pal_id: string }>(

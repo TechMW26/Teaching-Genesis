@@ -1,5 +1,5 @@
 import {shouldDisplayQuestion} from './question-intent';
-import {boardCommand, type BoardCommand} from './protocol';
+import {boardCommand,decodeBoardCommand, type BoardCommand} from './protocol';
 
 // A fallback for a spoken follow-up that did not use the question tool.
 // Structured questions always take precedence for their turn (preserves MCQ choices).
@@ -15,7 +15,7 @@ export function createSpokenQuestionMirror(conversationId:string){
   latestTurn=turn;
   const props=event.properties;
   if(event.event_type==='conversation.tool_call'&&props?.name==='show_blackboard'){
-   try{const command=boardCommand.parse(typeof props.arguments==='string'?JSON.parse(props.arguments):props.arguments);if(command.mode==='clear')learningStarted=false;else if(command.mode!=='question'||(command.question&&shouldDisplayQuestion(command.question)))learningStarted=true;if(command.mode==='question'){structuredTurn=turn;lastPrompt=command.question?.prompt||''}}catch{}
+   try{const command=decodeBoardCommand(props.arguments);if(command.mode==='clear')learningStarted=false;else if(command.mode!=='question'||(command.question&&shouldDisplayQuestion(command.question)))learningStarted=true;if(command.mode==='question'){structuredTurn=turn;lastPrompt=command.question?.prompt||''}}catch{}
    return null;
   }
   if(structuredTurn===turn||!['conversation.utterance','conversation.utterance.streaming'].includes(event.event_type||'')||!['pal','replica'].includes(props?.role||'')||props?.is_interrupted||props?.interrupted)return null;

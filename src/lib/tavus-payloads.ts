@@ -1,3 +1,4 @@
+import {TEACHER_CONVERSATIONAL_FLOW} from "./platform/response-speed";
 import {BOARD_GUIDANCE} from "./blackboard/protocol";
 import {withLanguageContinuity,teachingLanguages} from "./platform/language-policy";
 type FacePayloadInput = {
@@ -90,12 +91,7 @@ export function buildFullPalPayload(input: FullPalPayloadInput) {
       stt: {
         stt_engine: input.language === "hi" ? "tavus-soniox" : "tavus-auto",
       },
-      conversational_flow: {
-        turn_detection_model: "sparrow-2",
-        turn_taking_patience: "medium",
-        pal_interruptibility: "high",
-        idle_engagement: "patient",
-      },
+      conversational_flow: {...TEACHER_CONVERSATIONAL_FLOW},
       perception: {
         perception_model: "raven-1",
         emotion_recognition: "limited",

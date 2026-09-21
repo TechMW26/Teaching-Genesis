@@ -12,3 +12,9 @@ describe('blackboard protocol',()=>{
 });
 
 describe('provider chalk escaping',()=>{it('normalizes doubled LaTeX commands but preserves row breaks',()=>{expect(chalkEquation(String.raw`\\frac{1}{2} \\ x`)).toBe(String.raw`\frac{1}{2} \\ x`);expect(chalkNotes(String.raw`Radius = 7\nPi (\pi) \approx 22/7`)).toBe('Radius = 7\nPi (π) ≈ 22/7')})});
+
+describe('compact provider commands',()=>{
+ it('accepts compact JSON and restores omitted defaults',()=>{const result=parseBoardEvent(event({command:JSON.stringify({mode:'diagram',shapes:[{kind:'circle',x:50,y:50,r:28}]})}),'c1');expect(result?.command.shapes[0].r).toBe(28);expect(result?.command.nodes).toEqual([]);expect(result?.command.question).toBeUndefined()});
+ it('keeps full validation and tool ids for malformed compact commands',()=>{for(const command of ['not json',JSON.stringify({mode:'diagram',shapes:[{kind:'circle',r:900}]}),JSON.stringify({mode:'notes',html:'<script/>'}),'x'.repeat(10001)])expect(()=>parseBoardEvent(event({command}),'c1')).toThrow(BoardCommandError)});
+ it('rejects mixed wrappers instead of ignoring fields',()=>{expect(()=>parseBoardEvent(event({command:'{"mode":"clear"}',url:'https://evil.test'}),'c1')).toThrow(BoardCommandError)});
+});
