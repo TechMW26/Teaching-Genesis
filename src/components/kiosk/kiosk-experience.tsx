@@ -252,12 +252,18 @@ function KioskSession({
       if(spokenQuestion)boardQueue=boardQueue.then(async()=>{if(dailyRef.current===call)await runBoard(spokenQuestion)}).catch(()=>{});
       let parsed;
       try {parsed=parseBoardEvent(event.data,session.conversation_id)}catch(error){
-        if(error instanceof BoardCommandError)call.sendAppMessage(boardToolResult(session.conversation_id,error.toolCallId,error.message,"error"),"*");
+        if(error instanceof BoardCommandError && error.needsResult)call.sendAppMessage(boardToolResult(session.conversation_id,error.toolCallId,error.message,"error"),"*");
         return;
       }
       if(!parsed || handled.has(parsed.id))return;
       if(handled.size>100)handled.clear();handled.add(parsed.id);
-      const {id,command,speech}=parsed;
+      const {id,command,speech,needsResult}=parsed;
+      if(!needsResult){
+        // One-way visual updates never gate speech or wait behind media retrieval.
+        onMediaPlaying(false);
+        void runBoard(command).catch(()=>{if(dailyRef.current===call)setSessionError("This visual could not be displayed. The lesson can continue.")});
+        return;
+      }
       boardQueue=boardQueue.then(async()=>{
         if(dailyRef.current!==call)return;
         let output:string,status:"success"|"error"="success";

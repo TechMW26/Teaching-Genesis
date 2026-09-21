@@ -1,3 +1,4 @@
+import {withLessonContinuity} from "./platform/lesson-policy";
 import {TEACHER_CONVERSATIONAL_FLOW} from "./platform/response-speed";
 import {BOARD_GUIDANCE} from "./blackboard/protocol";
 import {withLanguageContinuity,teachingLanguages} from "./platform/language-policy";
@@ -44,7 +45,7 @@ Output only the words that should be spoken aloud. Never output or narrate stage
 export function withSpokenOutputGuardrail(systemPrompt: string) {
   const spoken = systemPrompt.includes("SPOKEN OUTPUT RULES") ? systemPrompt : `${systemPrompt.trim()}${SPOKEN_OUTPUT_GUARDRAIL}`;
   const language=withLanguageContinuity(spoken.replace(/DIGITAL BLACKBOARD[\s\S]*$/, "").trim());
-  return `${language}\n\n${BOARD_GUIDANCE}`;
+  return `${withLessonContinuity(language)}\n\n${BOARD_GUIDANCE}`;
 }
 
 export function buildFacePayload(input: FacePayloadInput) {

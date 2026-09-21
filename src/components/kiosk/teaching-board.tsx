@@ -208,6 +208,7 @@ export function TeachingBoard({
             /></ChalkWrite>
           ))}
           {!!shown?.shapes?.length ? <BoardShapes key={JSON.stringify(shown.shapes)} shapes={shown.shapes} title={shown.title}/> : !!shown?.nodes.length && <Diagram page={shown} compact={compact} />}
+          {shown?.mode!=='question'&&shown?.question&&<TeachingQuestion key={shown.question.id+shown.question.prompt} question={shown.question} canAnswer={canAnswer&&!held} onAnswer={onAnswer}/>}
           {media && (
             <figure>
               {media.kind === "image" ? (

@@ -1,4 +1,5 @@
 "use client";
+import {materializeBoard} from "@/lib/blackboard/materialize";
 import {EXPLAIN_BOARD} from "@/lib/blackboard/tool-result";
 import {shouldDisplayQuestion} from "@/lib/blackboard/question-intent";
 import { useCallback, useRef, useState } from "react";
@@ -11,9 +12,11 @@ export function useTeachingBoard() {
   const [open, setOpen] = useState(false),
     [page, setPage] = useState<BoardPage | null>(null),
     [busy, setBusy] = useState(false);
+  const signature=useRef("");
   const generation = useRef(0),
     controller = useRef<AbortController | null>(null);
   const close = useCallback(() => {
+    signature.current="";
     generation.current++;
     controller.current?.abort();
     setOpen(false);
@@ -21,12 +24,18 @@ export function useTeachingBoard() {
     setBusy(false);
   }, []);
   const run = useCallback(async (command: BoardCommand) => {
+    command=materializeBoard(command);
     assertBoardRequest(command);
     if(command.mode === "question" && command.question && !shouldDisplayQuestion(command.question)) return "Basic conversational question: intentionally not displayed. Ask it aloud in the active conversation language. Do not open the board for onboarding, preferences or readiness.";
+    if(command.question&&!shouldDisplayQuestion(command.question))command={...command,question:undefined};
+    const nextSignature=JSON.stringify(command);
+    if(nextSignature===signature.current)return EXPLAIN_BOARD;
+    signature.current=nextSignature;
     const gen = ++generation.current;
     controller.current?.abort();
     setBusy(false);
     if (command.mode === "clear") {
+      signature.current="";
       setPage(null);
       setOpen(false);
       return "Blackboard cleared.";
@@ -35,6 +44,7 @@ export function useTeachingBoard() {
     setPage(command);
     if (command.mode === "image" || command.mode === "video") {
       if (!command.query.trim()) {
+        signature.current="";
         setPage({ ...command, error: "A search topic is required" });
         throw Error("A search topic is required");
       }
@@ -64,6 +74,8 @@ export function useTeachingBoard() {
           (command.mode === "video" ? ". Video is ready for user-initiated playback. Explain what it covers; pause only during actual playback." : ". " + EXPLAIN_BOARD)
         );
       } catch (e) {
+        if(gen!==generation.current)return "Superseded by a newer board update.";
+        if(gen===generation.current)signature.current="";
         if (gen === generation.current)
           setPage({
             ...command,

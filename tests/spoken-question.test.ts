@@ -9,3 +9,16 @@ it('deduplicates PAL and replica events, supports Hindi and ignores ordinary not
 
 it('never opens the board for onboarding even if speech has a question mark',()=>{const mirror=createSpokenQuestionMirror('c');expect(mirror(spoken('Which class are you in?'))).toBeNull();begin(mirror);expect(mirror(spoken('Are you ready?',3))).toBeNull()});
 it('preserves compact MCQ tools instead of replacing options with verbal fallback',()=>{const mirror=createSpokenQuestionMirror('c');mirror({conversation_id:'c',turn_idx:2,event_type:'conversation.tool_call',properties:{name:'show_blackboard',arguments:JSON.stringify({command:JSON.stringify({mode:'question',question:{id:'prime',type:'mcq',prompt:'Which is prime?',options:['2','4']}})})}});expect(mirror(spoken('Which is prime?'))).toBeNull()});
+it('keeps speech before or after a one-way plot together with the worked example',()=>{
+ for(const before of [true,false]){
+  const mirror=createSpokenQuestionMirror('c');const utterance=spoken('The determinant is 5. What is 4 times 2 minus 3?',1);
+  const plot={conversation_id:'c',turn_idx:1,event_type:'conversation.tool_call',properties:{name:'plot_blackboard',arguments:{command:'{"mode":"equation","plot":{"kind":"determinant2","values":[2,3,1,4]}}'}}};
+  mirror(before?utterance:plot);const result=mirror(before?plot:utterance);
+  expect(result?.plot?.kind).toBe('determinant2');expect(result?.question?.prompt).toBe('What is 4 times 2 minus 3?');
+ }
+});
+it('preserves structured choices included with a worked example',()=>{
+ const mirror=createSpokenQuestionMirror('c');
+ mirror({conversation_id:'c',turn_idx:2,event_type:'conversation.tool_call',properties:{name:'plot_blackboard',arguments:{command:JSON.stringify({mode:'equation',equations:['2+2=4'],question:{id:'q',type:'mcq',prompt:'What is 3 + 3?',options:['6','9']}})}}});
+ expect(mirror(spoken('What is 3 + 3?'))).toBeNull();
+});
